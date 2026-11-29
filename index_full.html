@@ -1,0 +1,1938 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIRE-TAG · 관제 메인</title>
+<style>
+/* Self-contained for use through the Raspberry Pi hotspot. */
+:root {
+  color-scheme: dark;
+  --bg: #050d21;
+  --card: #0a1934;
+  --surface: #0d2343;
+  --map: #061229;
+  --line: #20406b;
+  --grid: #213d64;
+  --text: #f0f8ff;
+  --sub: #a9c5e4;
+  --faint: #8eabc9;
+  --red: #ff8c82;
+  --red-soft: #402932;
+  --green: #58e1aa;
+  --amber: #f5ca80;
+  --gray: #9ab1d1;
+  --range: #b9a1ff;
+  --target: #6fe6ff;
+  --brand: #76e7ff;
+  --ui: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --gutter: clamp(1rem, 3.5vw, 3.5rem);
+  --page-width: 90rem;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 0%, #102953 0%, var(--bg) 62%);
+  color: var(--text);
+  font: 1rem/1.55 var(--ui);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+h1, h2, p, dl, dd { margin: 0; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--target); outline-offset: 3px; }
+.skip { position: absolute; z-index: 5; padding: .65rem 1rem; background: var(--card); transform: translateY(-120%); }
+.skip:focus { transform: translateY(0); }
+.masthead {
+  flex: none;
+  background: linear-gradient(92deg, #061023, #0a1e3d 52%, #061023);
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+.masthead::after {
+  content: ""; position: absolute; bottom: -1px; width: min(45%, 32rem); height: 1px; left: 50%;
+  transform: translateX(-50%); background: linear-gradient(90deg, transparent, #55cfff, transparent);
+}
+.masthead-inner, .section-nav-inner, main { max-width: var(--page-width); margin-inline: auto; padding-inline: var(--gutter); }
+.masthead-inner { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding-block: 1.1rem; }
+.brand { display: inline-flex; align-items: center; gap: .8rem; margin-right: auto; }
+.brand-mark { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid #2c6796; border-radius: .65rem; background: #0a2a45; color: var(--brand); }
+.brand-mark svg { width: 1.55rem; height: 1.55rem; }
+.brand strong { display: block; font: 800 1.25rem/1.15 var(--mono); letter-spacing: -.04em; }
+.brand strong span { color: var(--brand); }
+.brand small { display: block; margin-top: .22rem; color: var(--sub); font-size: .8125rem; }
+.modes { display: flex; align-items: center; gap: .18rem; padding: .2rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--bg); }
+.modes a { padding: .42rem .65rem; border-radius: .375rem; white-space: nowrap; font-size: .875rem; color: var(--sub); }
+.modes a[aria-current="true"] { background: var(--surface); color: var(--text); }
+.modes a[aria-disabled="true"] { opacity: .55; }
+.modes a[href]:hover, .navigation a:hover { color: var(--text); }
+.navigation { display: flex; align-items: center; justify-content: center; gap: .3rem; flex-wrap: wrap; }
+.navigation a { padding: .59rem .72rem; border: 1px solid transparent; border-radius: .45rem; color: var(--sub); font-weight: 650; white-space: nowrap; font-size: .875rem; }
+.navigation a[aria-current="page"], .nav-compare[aria-current="page"] { color: var(--target); border-color: #3a729c; background: #102b47; }
+.pill { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.4rem; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--sub); font-size: .875rem; }
+.dot { display: inline-block; width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: var(--gray); }
+.dot.ok { background: var(--green); }
+.dot.bad { background: var(--red); }
+.dot.warn { background: var(--amber); }
+
+main { width: 100%; flex: 1; padding-block: 1.8rem 2.5rem; }
+.detail-view { max-width: 55rem; }
+.view-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; flex-wrap: wrap; margin-block-end: 1.15rem; }
+.view-heading h1 { font-size: clamp(1.65rem, 3.4vw, 2.35rem); line-height: 1.15; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.overview { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); gap: .85rem; }
+.system-banner, .totals, .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  min-width: 0;
+}
+.system-banner { padding: clamp(1rem, 2.25vw, 1.55rem); border-left: 3px solid var(--amber); }
+.system-banner[data-state="tracking"] { border-left-color: var(--green); }
+.system-banner[data-state="offline"], .system-banner[data-state="anchors_missing"] { border-left-color: var(--red); }
+.eyebrow { font: 700 .8125rem/1.4 var(--mono); letter-spacing: .05em; color: var(--sub); margin-bottom: .55rem; }
+#statusTitle { font-size: clamp(1.2rem, 2.35vw, 1.7rem); line-height: 1.25; letter-spacing: -.04em; overflow-wrap: anywhere; }
+#statusDetail { margin-top: .6rem; color: var(--sub); overflow-wrap: anywhere; }
+.totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; padding: .95rem 0; }
+.totals > div { padding: .2rem 1rem; }
+.totals > div + div { border-left: 1px solid var(--line); }
+.total-label { font-size: .875rem; color: var(--sub); }
+.total-value { margin-top: .45rem; font: 700 clamp(1.45rem, 2.5vw, 2.125rem)/1.2 var(--mono); }
+
+.card { padding: clamp(1rem, 2.2vw, 1.5rem); }
+.card + .card { margin-top: .85rem; }
+.card h2 { font-size: 1.0625rem; letter-spacing: -.018em; margin-bottom: .7rem; }
+#mapCard { padding: 0; overflow: hidden; }
+.map-head { display: flex; justify-content: space-between; align-items: center; gap: .85rem; flex-wrap: wrap; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
+.map-title { font-weight: 700; }
+.map-tools { display: flex; gap: .4rem .95rem; flex-wrap: wrap; color: var(--sub); font-size: .875rem; }
+.map-tools label { display: flex; align-items: center; gap: .4rem; min-height: 2rem; cursor: pointer; }
+input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; accent-color: var(--target); }
+#map { width: 100%; height: clamp(20rem, 55vh, 41rem); display: block; background: var(--map); }
+#map:empty { background-image: linear-gradient(var(--surface) 1px, transparent 1px), linear-gradient(90deg, var(--surface) 1px, transparent 1px); background-size: 2rem 2rem; }
+.legend { display: flex; gap: .5rem 1.1rem; flex-wrap: wrap; padding: .8rem 1.2rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--sub); }
+.legend i { display: inline-block; width: 1rem; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: .3rem; }
+.map-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem .8rem; padding: .75rem 1.2rem 1rem; }
+.map-actions .note { margin: 0; }
+.footer-note { margin-top: .85rem; color: var(--sub); font-size: .875rem; }
+.tag-picker { display: flex; align-items: center; gap: .6rem; color: var(--sub); font-size: .875rem; }
+.demo-panel { display: flex; align-items: center; gap: .55rem 1rem; flex-wrap: wrap; background: #29251e; border: 1px solid #6d5635; border-radius: .75rem; padding: .85rem 1.1rem; margin-bottom: .85rem; }
+.demo-panel strong { color: var(--amber); }
+.demo-panel label { display: flex; align-items: center; gap: .5rem; color: var(--text); font-size: .875rem; }
+.demo-panel p { flex-basis: 100%; }
+.demo-panel p { margin-top: .5rem; color: var(--sub); font-size: .875rem; }
+.tag-head { display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap; margin-bottom: .55rem; }
+.tag-name { font: 700 1rem/1.4 var(--mono); }
+.badge { font-size: .875rem; font-weight: 650; padding: .25rem .55rem; border-radius: .35rem; }
+.badge.live { background: #15392f; color: var(--green); }
+.badge.plan { background: #3b3022; color: var(--amber); }
+.badge.lost { background: var(--red-soft); color: var(--red); }
+.coords-caption { margin-top: .85rem; font-size: .875rem; color: var(--sub); }
+.coords { margin: .3rem 0 .9rem; font: 700 clamp(1.35rem, 3.6vw, 2rem)/1.3 var(--mono); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: .4rem .8rem; font-size: .9375rem; }
+.kv dt { color: var(--sub); }
+.kv dd { font-family: var(--mono); text-align: right; }
+.range-grid { display: grid; gap: .45rem; margin-top: .95rem; }
+.range-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .65rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--map); }
+.range-row.stale { color: var(--amber); }
+.range-row small { font-size: .875rem; color: var(--sub); }
+.range-row strong { font: 650 1rem var(--mono); white-space: nowrap; }
+.cal-pairs { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; font: .875rem var(--mono); color: var(--sub); }
+.cal-pairs span { border: 1px solid var(--line); border-radius: .3rem; padding: .3rem .4rem; }
+.row { display: flex; align-items: center; gap: .65rem; padding: .85rem .1rem; border-top: 1px solid var(--line); font-size: .9375rem; }
+.row:first-of-type { border-top: 0; }
+.row .name { font: 700 1rem var(--mono); }
+.row .meta { color: var(--sub); font-size: .875rem; margin-left: auto; text-align: right; }
+.row small { color: var(--faint); font-size: .8125rem; }
+.events { max-height: min(55vh, 34rem); overflow: auto; }
+.ev { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .7rem; padding: .75rem .1rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.ev:first-child { border-top: 0; }
+.ev time { color: var(--faint); font: .8125rem/1.8 var(--mono); }
+.ev.bad { color: var(--red); }
+.controls { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.controls .line, .csv-card { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+.csv-card { justify-content: space-between; }
+.csv-card h2 { margin-bottom: 0; }
+details summary { color: var(--sub); cursor: pointer; font-size: .875rem; font-weight: 650; }
+details .line { margin-top: .7rem; }
+button, select, .btn {
+  display: inline-flex; align-items: center; max-width: 100%; min-height: 2.45rem;
+  padding: .42rem .75rem; border: 1px solid var(--line); border-radius: .5rem;
+  background: var(--surface); color: var(--text); font: 650 .875rem/1.35 var(--ui);
+}
+button, select, a.btn[href] { cursor: pointer; }
+select {
+  appearance: none; padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%23adbed3' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .65rem center;
+}
+button:hover:not(:disabled), a.btn[href]:hover, select:hover { border-color: var(--faint); }
+button:disabled, .btn[aria-disabled="true"] { opacity: .62; cursor: default; }
+button.danger { background: #a93e37; border-color: #ec746d; color: #fff; }
+.note, .empty { color: var(--sub); font-size: .875rem; overflow-wrap: anywhere; }
+.note { margin-top: .55rem; }
+.note.ok { color: var(--green); }
+.note.bad { color: var(--red); }
+svg text { font-family: var(--ui); }
+.tag-g { transition: transform .45s ease-out; }
+
+@media (max-width: 780px) {
+  .overview { grid-template-columns: 1fr; }
+  .masthead-inner { gap: .75rem; }
+}
+@media (max-width: 520px) {
+  .masthead-inner { gap: .55rem .7rem; }
+  .brand { flex: 1 0 100%; }
+  .pill { min-height: 2rem; padding: .25rem .45rem; font-size: .8125rem; }
+  main { padding-top: 1.25rem; }
+  .map-head, .legend, .map-actions { padding-inline: .75rem; }
+  #map { height: max(17rem, 81vw); }
+  .row { flex-wrap: wrap; }
+  .ev { grid-template-columns: 4.15rem minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .tag-g { transition: none; } }
+
+.reception { margin-top: .85rem; }
+.reception-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; list-style: none; padding: 0; margin: .8rem 0 0; }
+.reception-grid:empty { margin: 0; }
+.reception-row { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .35rem .65rem; padding: .75rem .85rem; border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: .5rem; background: var(--map); }
+.reception-row[data-status="fresh"] { border-left-color: var(--green); }
+.reception-row[data-status="stale"] { border-left-color: var(--amber); }
+.reception-row strong { font-family: var(--mono); }
+.reception-state { text-align: right; font-size: .875rem; color: var(--sub); }
+.reception-row[data-status="stale"] .reception-state { color: var(--amber); }
+.reception-age { grid-column: 1 / -1; color: var(--sub); font-size: .875rem; }
+.replay-event { min-height: 4rem; margin: .9rem 0; padding: .75rem .9rem; border-left: 3px solid var(--target); border-radius: .4rem; background: var(--map); overflow-wrap: anywhere; }
+.replay-track { display: flex; align-items: center; gap: .8rem; color: var(--sub); font: .875rem var(--mono); }
+.replay-track span { white-space: nowrap; }
+.replay-track input { flex: 1; min-width: 0; accent-color: var(--target); }
+.replay-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+
+/* The home view is a launch screen. Sections share the live state and controls. */
+.hub {
+  position: relative;
+  isolation: isolate;
+  max-width: 77rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 4.6rem) clamp(1rem, 4.5vw, 4rem) clamp(1.8rem, 4vw, 3.6rem);
+  border: 1px solid #213c60;
+  border-radius: .75rem;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 1.45rem;
+  background: radial-gradient(ellipse at 50% 44%, #143768 0%, #0b2043 41%, #07152e 79%);
+}
+.hub::before {
+  content: ""; pointer-events: none; position: absolute; inset: 0; z-index: -1;
+  background-image:
+    linear-gradient(90deg, #5493c711 1px, transparent 1px),
+    linear-gradient(#5493c711 1px, transparent 1px);
+  background-size: 2.25rem 2.25rem;
+  mask-image: radial-gradient(ellipse at center, black 10%, transparent 86%);
+}
+.hub::after {
+  content: ""; pointer-events: none; position: absolute; z-index: -1; inset: 0;
+  background:
+    linear-gradient(#58c7f8, #58c7f8) top left / 2.25rem 2px,
+    linear-gradient(#58c7f8, #58c7f8) top left / 2px 2.25rem,
+    linear-gradient(#58c7f8, #58c7f8) top right / 2.25rem 2px,
+    linear-gradient(#58c7f8, #58c7f8) top right / 2px 2.25rem,
+    linear-gradient(#58c7f8, #58c7f8) bottom left / 2.25rem 2px,
+    linear-gradient(#58c7f8, #58c7f8) bottom left / 2px 2.25rem,
+    linear-gradient(#58c7f8, #58c7f8) bottom right / 2.25rem 2px,
+    linear-gradient(#58c7f8, #58c7f8) bottom right / 2px 2.25rem;
+  background-repeat: no-repeat;
+  opacity: .62;
+}
+.hub-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(13rem, 1fr) minmax(16rem, 1.55fr) minmax(13rem, 1fr);
+  grid-template-areas: "overview core tags" "position core anchors" "floorplan core records";
+  gap: 1.25rem clamp(.85rem, 2.5vw, 2.4rem);
+  align-items: center;
+  grid-auto-rows: minmax(6rem, auto);
+}
+.hub-center {
+  position: relative;
+  grid-area: core;
+  justify-self: center;
+  width: min(100%, 25rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.hub-scope { position: absolute; inset: 0; pointer-events: none; }
+.scope-ring, .scope-axis, .scope-signal { display: block; position: absolute; }
+.scope-ring { border-radius: 50%; }
+.scope-outer {
+  inset: 2%;
+  border: 1px solid #284f79;
+  border-top-color: #75d2ee;
+  border-bottom-color: #4aaeeb;
+  outline: 1px solid #203b5c;
+  outline-offset: .5rem;
+}
+.scope-ticks { inset: 6%; border: 2px dotted #5299c570; }
+.scope-middle {
+  inset: 14%;
+  border: 1px solid #398cc0;
+  background:
+    radial-gradient(circle at center, #122d52 12%, #10345966 66%, transparent 70%),
+    conic-gradient(from 32deg, #75deff30, transparent 31%, #75deff19 54%, transparent 77%, #75deff30);
+}
+.scope-inner {
+  inset: 23%;
+  border: 2px solid #61ccec;
+  border-right-color: #2a6082;
+  border-left-color: #2a6082;
+  box-shadow: 0 0 20px #35a7ff60, inset 0 0 28px #319bff38;
+  background: radial-gradient(circle at center, #112c51 20%, #091b36 79%);
+}
+.scope-axis { background: #4783ae70; }
+.axis-horizontal { left: -4%; right: -4%; top: 50%; height: 1px; }
+.axis-vertical { top: -4%; bottom: -4%; left: 50%; width: 1px; }
+.scope-signal {
+  left: 50%; top: 7%; width: .43rem; height: .43rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #9af0ff;
+  box-shadow: 0 0 14px 2px #42cdff;
+}
+.hub-heading {
+  position: relative; z-index: 1; width: 64%;
+  text-shadow: 0 2px 16px #041220;
+}
+.hub-heading h1 {
+  font-size: clamp(1.35rem, 3.2vw, 2.55rem);
+  line-height: 1.18; letter-spacing: -.065em; white-space: nowrap;
+}
+.hub-heading p { margin-top: .45rem; color: #a8d8f4; font-size: clamp(.8rem, 1.4vw, .95rem); }
+.hub-module {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: .88rem;
+  min-height: 5.8rem;
+  width: 100%;
+  min-width: 0;
+  padding: .92rem 1rem;
+  border: 1px solid #2d659a;
+  border-top-color: #426c98;
+  border-radius: .62rem;
+  background: linear-gradient(136deg, #153761 0%, #0d2344 68%);
+  box-shadow: inset 0 1px 0 #8bc7ff19, 0 9px 22px #040c1e59;
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.hub-module:hover {
+  border-color: var(--target);
+  background: linear-gradient(136deg, #194778 0%, #102952 78%);
+  box-shadow: inset 0 1px 0 #8bc7ff32, 0 6px 22px #16599744;
+  transform: translateY(-2px);
+}
+.hub-module::before { content: ""; width: 2rem; height: 2px; background: #67d7fb; position: absolute; left: .8rem; top: -1px; }
+.module-overview { grid-area: overview; }
+.module-position { grid-area: position; }
+.module-tags { grid-area: tags; }
+.module-anchors { grid-area: anchors; }
+.module-floorplan { grid-area: floorplan; }
+.module-records { grid-area: records; }
+.module-overview::after, .module-position::after, .module-floorplan::after, .module-tags::after, .module-anchors::after, .module-records::after {
+  content: ""; position: absolute; top: 50%; height: 1px; width: clamp(.85rem, 2.5vw, 2.4rem); background: #4480aa;
+}
+.module-overview::after, .module-position::after, .module-floorplan::after { left: 100%; }
+.module-tags::after, .module-anchors::after, .module-records::after { right: 100%; }
+.hub-icon {
+  position: relative;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  border: 1px solid #4ca9d0;
+  background: radial-gradient(circle at 45% 26%, #317ba3, #124977 68%, #103858);
+  box-shadow: 0 0 12px #41bcff30;
+  color: #c6f2ff;
+}
+.hub-icon::before, .hub-icon::after { content: ""; position: absolute; }
+.icon-overview::before {
+  bottom: .72rem; left: .72rem; width: .23rem; height: .55rem; background: currentColor;
+  box-shadow: .4rem -.16rem currentColor, .8rem -.33rem currentColor;
+}
+.icon-position::before { inset: .65rem; border-radius: 50%; border: 1.5px solid currentColor; }
+.icon-position::after { inset: .95rem; border-radius: 50%; background: currentColor; }
+.icon-tags::before { top: .59rem; left: .99rem; width: .54rem; height: .54rem; border-radius: 50%; background: currentColor; }
+.icon-tags::after { bottom: .57rem; left: .73rem; width: 1.07rem; height: .6rem; border-radius: .6rem .6rem .15rem .15rem; background: currentColor; }
+.icon-anchors::before { inset: .61rem; border: 1px solid currentColor; transform: rotate(45deg) scale(.73); }
+.icon-anchors::after { inset: 1.02rem; border-radius: 50%; background: currentColor; }
+.icon-records::before {
+  width: 1.1rem; height: .13rem; background: currentColor; top: .78rem; left: .72rem;
+  box-shadow: 0 .41rem currentColor, 0 .82rem currentColor;
+}
+.module-label { display: grid; gap: .2rem; }
+.module-label strong { font-size: clamp(1rem, 1.62vw, 1.22rem); line-height: 1.35; letter-spacing: -.022em; }
+.module-label small { color: #b5d1ee; font-size: .8125rem; line-height: 1.45; }
+.compare-link {
+  display: block;
+  text-align: center;
+  min-height: 2.7rem;
+  padding: .64rem 1.12rem;
+  border-color: #457aa3;
+  background: #0e2b4b;
+}
+
+.section-tools { display: flex; align-items: center; justify-content: flex-end; margin-bottom: .85rem; }
+.section-grid[data-compare="true"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: .95rem;
+}
+.section-grid[data-compare="true"] > .view {
+  min-width: 0;
+  max-width: none;
+  padding: 1rem;
+  background: #071731;
+  border: 1px solid var(--line);
+  border-radius: .72rem;
+}
+.section-grid[data-compare="true"] .view-heading { margin-bottom: .85rem; }
+.section-grid[data-compare="true"] .view-heading h1 { font-size: 1.28rem; }
+.section-grid[data-compare="true"] #map { height: clamp(16rem, 40vh, 25rem); }
+.section-grid[data-compare="true"] .overview { grid-template-columns: minmax(0, 1fr); }
+.section-grid[data-compare="true"] .reception-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.3rem), 1fr)); }
+.compare-settings { margin-bottom: 1.15rem; }
+.compare-picker {
+  display: flex; flex-wrap: wrap; gap: .6rem .8rem;
+  border: 1px solid var(--line); border-radius: .72rem; padding: .65rem .9rem .85rem;
+  margin: 0; min-width: 0;
+}
+.compare-picker legend { padding-inline: .35rem; font-size: .875rem; color: var(--sub); }
+.compare-picker label {
+  min-height: 2.45rem; padding: .35rem .65rem; display: flex; align-items: center; gap: .45rem;
+  background: var(--map); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer;
+}
+.compare-picker label { white-space: nowrap; }
+.compare-picker label:has(:checked) { border-color: #3c7da8; background: #0d2a49; }
+
+.section-nav {
+  position: sticky; bottom: 0; z-index: 3; flex: none;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  border-top: 1px solid var(--line); background: #07152cf5;
+  box-shadow: 0 -5px 22px #040b1e70;
+}
+.section-nav-inner .navigation { flex: 1 1 auto; }
+.section-nav-inner { display: flex; justify-content: space-between; align-items: center; gap: .55rem; padding-block: .62rem; }
+.adjacent-actions { display: flex; align-items: center; gap: .4rem; }
+.adjacent-actions button, .nav-compare, .nav-home { white-space: nowrap; }
+
+@media (max-width: 970px) {
+  .hub-grid { grid-template-columns: minmax(11.5rem, 1fr) minmax(13rem, 1.25fr) minmax(11.5rem, 1fr); }
+  .hub { padding-inline: clamp(.85rem, 3vw, 2.6rem); }
+  .hub-module { gap: .65rem; padding-inline: .72rem; }
+  .section-nav-inner { flex-wrap: wrap; }
+  .section-nav-inner .navigation { order: 4; flex-basis: 100%; }
+}
+@media (max-width: 760px) {
+  .hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "core core" "overview position" "floorplan tags" "anchors records";
+    grid-auto-rows: auto;
+    gap: .8rem;
+  }
+  .hub-center { width: min(73%, 17rem); }
+  .hub-module { min-height: 4.95rem; }
+  .hub-module::after { content: none; }
+  .section-grid[data-compare="true"] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .hub { padding-inline: .78rem; gap: 1rem; }
+  .hub-icon { display: none; }
+  .hub-module { min-height: 4.7rem; }
+  .section-nav-inner { gap: .35rem; padding-block: .45rem; }
+  .section-nav-inner .navigation { gap: .1rem; }
+  .section-nav .navigation a { padding: .55rem .4rem; font-size: .8125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-module { transition: none; }
+  .hub-module:hover { transform: none; }
+}
+
+.icon-floorplan::before {
+  inset: .65rem;
+  border: 1px solid currentColor;
+  border-radius: .06rem;
+  background: linear-gradient(90deg, transparent 54%, #c6f2ff 54%, #c6f2ff 61%, transparent 61%) top / 100% 62% no-repeat,
+              linear-gradient(0deg, transparent 36%, #c6f2ff 36%, #c6f2ff 44%, transparent 44%);
+}
+.plan-grid { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(15.5rem, 1fr); align-items: start; gap: .95rem; }
+.plan-grid .card + .card { margin-top: 0; }
+.plan-card-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.plan-card-head h2 { margin: 0; }
+.plan-empty {
+  min-height: 15rem; display: grid; place-content: center; justify-items: center; text-align: center; gap: .75rem;
+  margin-top: .95rem; border: 1px dashed var(--line); border-radius: .58rem; background: var(--map); color: var(--sub);
+}
+.plan-viewport {
+  margin-top: .95rem; background: var(--map); border-radius: .48rem; border: 1px solid var(--line);
+  max-height: 66vh; overflow: auto;
+}
+.plan-image-frame { position: relative; }
+.plan-image-frame img { display: block; width: 100%; height: auto; background: #f8fafc; }
+#planMarkers, #planPointTarget { position: absolute; width: 100%; height: 100%; inset: 0; }
+#planMarkers { display: block; pointer-events: none; }
+#planPointTarget { padding: 0; background: transparent; border: 0; border-radius: 0; cursor: crosshair; }
+#planPointTarget:focus-visible { outline-offset: -3px; }
+.plan-steps { display: grid; gap: .45rem; margin-top: .85rem; }
+.plan-steps button { justify-content: space-between; gap: .65rem; width: 100%; }
+.plan-steps button span { color: var(--sub); font-weight: 500; }
+.plan-steps button[aria-pressed="true"] { background: #103251; border-color: var(--target); }
+.plan-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .85rem; }
+.plan-apply { background: #13436b; border-color: #4386b8; }
+.plan-tag-status { min-height: 1.4em; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0;
+}
+.section-grid[data-compare="true"] .plan-grid { grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 850px) {
+  .plan-grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#workspace">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="#home" data-view-link="home" aria-label="FIRE-TAG 메인 화면">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></span>
+      <span><strong>FIRE<span>-TAG</span></strong><small>요구조자 위치 관제</small></span>
+    </a>
+    <div class="modes" aria-label="데이터 모드">
+      <a id="liveMode" href="/">실측 화면</a><a id="demoMode" href="?demo=1">가상 건물 보기</a>
+    </div>
+    <span class="pill"><span class="dot" id="linkDot"></span><span id="linkText">연결 중…</span></span>
+  </div>
+</header>
+
+<main id="workspace" tabindex="-1">
+  <section class="hub" id="homePanel" aria-labelledby="homeHeading">
+    <div class="hub-grid">
+      <div class="hub-center">
+        <div class="hub-scope" aria-hidden="true">
+          <span class="scope-ring scope-outer"></span>
+          <span class="scope-ring scope-ticks"></span>
+          <span class="scope-ring scope-middle"></span>
+          <span class="scope-ring scope-inner"></span>
+          <span class="scope-axis axis-horizontal"></span>
+          <span class="scope-axis axis-vertical"></span>
+          <span class="scope-signal"></span>
+        </div>
+        <div class="hub-heading">
+          <h1 id="homeHeading">관제 메인</h1>
+          <p>이동할 섹션을 선택하세요</p>
+        </div>
+      </div>
+      <a class="hub-module module-overview" data-view-link="overview" href="#overview">
+        <span class="hub-icon icon-overview" aria-hidden="true"></span>
+        <span class="module-label"><strong>상황 요약</strong><small>추적 상태 · 최근 UWB 수신</small></span>
+      </a>
+      <a class="hub-module module-position" data-view-link="position" href="#position">
+        <span class="hub-icon icon-position" aria-hidden="true"></span>
+        <span class="module-label"><strong>위치 지도</strong><small>Tag 위치 · 이동 동선</small></span>
+      </a>
+      <a class="hub-module module-floorplan" data-view-link="floorplan" href="#floorplan">
+        <span class="hub-icon icon-floorplan" aria-hidden="true"></span>
+        <span class="module-label"><strong>도면 연동</strong><small>도면 등록 · 위치 겹쳐 보기</small></span>
+      </a>
+      <a class="hub-module module-tags" data-view-link="tags" href="#tags">
+        <span class="hub-icon icon-tags" aria-hidden="true"></span>
+        <span class="module-label"><strong>요구조자</strong><small>좌표 · 측정 거리 · 경보</small></span>
+      </a>
+      <a class="hub-module module-anchors" data-view-link="anchors" href="#anchors">
+        <span class="hub-icon icon-anchors" aria-hidden="true"></span>
+        <span class="module-label"><strong>앵커</strong><small>통신 상태 · 장비 점검</small></span>
+      </a>
+      <a class="hub-module module-records" data-view-link="records" href="#records">
+        <span class="hub-icon icon-records" aria-hidden="true"></span>
+        <span class="module-label"><strong>기록</strong><small>이벤트 재생 · CSV</small></span>
+      </a>
+    </div>
+    <a class="btn compare-link" href="#compare" data-view-link="compare">여러 섹션 보기</a>
+  </section>
+
+  <section class="compare-settings" id="compareSettings" aria-labelledby="compareHeading" hidden>
+    <div class="view-heading"><h1 id="compareHeading">여러 섹션 보기</h1></div>
+    <fieldset class="compare-picker">
+      <legend>함께 볼 섹션</legend>
+      <label><input type="checkbox" value="overview">상황 요약</label>
+      <label><input type="checkbox" value="position" checked>위치 지도</label>
+      <label><input type="checkbox" value="floorplan">도면 연동</label>
+      <label><input type="checkbox" value="tags">요구조자</label>
+      <label><input type="checkbox" value="anchors" checked>앵커</label>
+      <label><input type="checkbox" value="records">기록</label>
+    </fieldset>
+    <p class="note" id="compareEmpty" hidden>표시할 섹션을 선택하세요.</p>
+  </section>
+
+  <div class="section-tools" id="sectionTools" hidden>
+    <label class="tag-picker" id="tagPicker"><span>Tag 선택</span><select id="tagSelect" aria-label="요구조자 선택"><option value="0">TAG-0</option></select></label>
+  </div>
+
+  <div class="section-grid" id="sectionGrid">
+  <section data-view="overview" class="view" aria-labelledby="overviewHeading" hidden>
+    <div class="view-heading"><h1 id="overviewHeading">상황 요약</h1></div>
+    <div class="overview">
+  <section class="system-banner" id="systemBanner" data-state="waiting" role="status" aria-live="polite">
+    <div class="eyebrow" id="monitoringKind">LIVE MONITORING</div><h2 id="statusTitle">장비 데이터를 확인하고 있습니다</h2>
+    <p id="statusDetail">Pi 연결과 앵커별 거리 수신을 확인합니다.</p>
+  </section>
+  <section class="totals" aria-label="연결 요약">
+    <div><div class="total-label" id="trackingLabel">위치 갱신 중</div><div class="total-value" id="trackingCount">–</div></div>
+    <div><div class="total-label" id="anchorLabel">앵커 통신 연결</div><div class="total-value" id="anchorCount">– / –</div></div>
+  </section>
+</div>
+    <section class="card reception">
+      <h2>마지막 UWB 거리 수신</h2>
+      <p class="note" id="receptionNote">Pi에서 앵커별 거리 기록을 기다리는 중입니다.</p>
+      <ul class="reception-grid" id="receptionList" aria-label="앵커별 마지막 거리 수신"></ul>
+    </section>
+  </section>
+
+  <section data-view="position" class="view" aria-labelledby="mapHeading" hidden>
+    <div class="view-heading"><h1 id="mapHeading">위치 지도</h1></div>
+    <section class="demo-panel" id="demoPanel" hidden>
+  <strong>가상 훈련동 · 구역별 설치 후보</strong><label>층 선택<select id="floorSelect"><option value="F1">1층</option><option value="F2">2층</option></select></label>
+  <label>구역 선택<select id="zoneSelect" aria-label="설치 후보 구역"></select></label>
+  <p>선택 구역 안의 앵커 3대는 설치 후보입니다. 다른 방·벽 너머 수신 미검증이며 통신 범위를 보장하지 않습니다. 건물·좌표·거리는 가상 데이터이고 장비 명령과 실측 CSV는 차단됩니다.</p>
+  <p>현재 거리 기반 2D 계산에는 같은 구역의 비공선 앵커 3대가 필요합니다. 방마다 1대만으로는 이 계산이 되지 않습니다. 현 펌웨어는 구역 1개의 앵커 3대만 지원하며, 다중 구역 통합·실제 구역 전환은 미구현입니다. 구역 선택은 설치안 비교용입니다.</p>
+</section>
+    <section class="card" id="mapCard">
+    <div class="map-head"><div><div class="map-title" id="mapTitle">실내 상대 위치</div><p class="note" id="mapCaption" style="margin-top:4px">A0 원점 · A1 방향이 +X · 단위 m</p></div>
+      <div class="map-tools"><label><input type="checkbox" id="showTrail" checked>선택 Tag 동선</label><label><input type="checkbox" id="showRanges">거리 원</label><label><input type="checkbox" id="flipHorizontal">좌우 반전</label><label><input type="checkbox" id="showFloorplan" disabled>등록한 도면</label></div></div>
+    <svg id="map" preserveAspectRatio="xMidYMid meet" aria-label="평면도"></svg>
+    <div class="legend">
+      <span id="anchorLegend"><span class="dot ok" style="display:inline-block"></span> 앵커(온라인)</span>
+      <span id="rangeLegend"><i style="border-color:var(--range);border-top-style:dashed"></i>앵커별 측정 거리</span>
+      <span><i style="border-color:var(--target)"></i>선택 Tag · 최근 15초 동선</span>
+      <span>회색 점: 마지막으로 계산된 위치</span>
+      <span id="calNote" style="color:var(--amber)"></span>
+    </div>
+    <div class="map-actions">
+      <button id="recordBtn">지도 60초 녹화</button><a id="recordDownload" class="btn" hidden>영상 저장</a>
+      <span id="recordNote" class="note" role="status">지도와 수신 상태를 WebM 영상으로 저장합니다.</span>
+    </div>
+  </section>
+    <p class="footer-note" id="footerNote">상대 위치는 확인된 앵커 배치를 기준으로 계산합니다. 화면의 거리 일치 잔차는 실제 위치 오차나 구조 경로를 보증하지 않습니다.</p>
+  </section>
+
+  <section data-view="floorplan" class="view" aria-labelledby="floorplanHeading" hidden>
+    <div class="view-heading"><h1 id="floorplanHeading">도면 연동</h1></div>
+    <div class="plan-grid">
+      <section class="card plan-preview">
+        <div class="plan-card-head">
+          <h2>도면 미리보기</h2>
+          <button type="button" id="choosePlanFile">도면 파일 선택</button>
+          <input type="file" id="planFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+        </div>
+        <p class="note" id="planFileStatus" role="status">PNG, JPG 또는 WebP 도면을 선택하세요.</p>
+        <div class="plan-empty" id="planEmpty">
+          <span class="hub-icon icon-floorplan" aria-hidden="true"></span>
+          <p>도면을 등록하면 여기에 표시됩니다.</p>
+        </div>
+        <div class="plan-viewport" id="planViewport" hidden>
+          <div class="plan-image-frame" id="planImageFrame">
+            <img id="planImage" alt="등록한 도면" draggable="false">
+            <svg id="planMarkers" aria-hidden="true"></svg>
+            <button type="button" id="planPointTarget" aria-label="도면에 앵커 기준점 지정" aria-describedby="planKeyHint" hidden></button>
+          </div>
+        </div>
+        <span id="planKeyHint" class="sr-only">화살표 키로 지정할 지점을 이동하고 Enter 키로 확정합니다.</span>
+        <p class="note plan-tag-status" id="planTagStatus" hidden></p>
+      </section>
+      <section class="card plan-calibration">
+        <h2>앵커 기준점</h2>
+        <p class="note">앵커 번호를 고른 다음 도면에서 같은 앵커의 설치 지점을 누르세요.</p>
+        <div class="plan-steps" id="planSteps" aria-label="앵커 기준점 선택">
+          <button type="button" data-plan-anchor="0" aria-pressed="false" disabled><b>A0</b><span>미지정</span></button>
+          <button type="button" data-plan-anchor="1" aria-pressed="false" disabled><b>A1</b><span>미지정</span></button>
+          <button type="button" data-plan-anchor="2" aria-pressed="false" disabled><b>A2</b><span>미지정</span></button>
+        </div>
+        <div class="plan-actions">
+          <button type="button" class="plan-apply" id="applyFloorplan" disabled>기준점 맞추기</button>
+          <button type="button" id="resetFloorplan" disabled>기준점 지우기</button>
+        </div>
+        <p class="note" id="planAlignmentStatus" role="status">도면을 선택한 다음 기준점 3곳을 지정하세요.</p>
+      </section>
+    </div>
+  </section>
+
+  <section data-view="tags" class="view detail-view" aria-labelledby="tagsHeading" hidden>
+    <div class="view-heading"><h1 id="tagsHeading">요구조자</h1></div>
+    <section class="card">
+      <div class="tag-head"><h2 style="margin:0">선택 요구조자</h2></div>
+      <div id="tagInfo"><p class="empty">데이터를 불러오는 중…</p></div>
+      <div class="controls">
+        <div class="line">
+          <button id="alertBtn" disabled>경보 켜기</button>
+          <span class="note" id="alertNote" style="margin:0">요구조자 Tag의 LED를 깜빡여 구조 접근을 알립니다</span>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section data-view="anchors" class="view detail-view" aria-labelledby="anchorsHeading" hidden>
+    <div class="view-heading"><h1 id="anchorsHeading">앵커</h1></div>
+    <section class="card">
+      <h2>앵커</h2>
+      <div id="anchorList"></div>
+      <div class="controls">
+        <details><summary>장비 점검 및 재시작</summary><div class="line" id="cmdButtons"><button id="pingBtn">전체 점검</button></div>
+        <p class="note" id="cmdNote">명령 응답을 확인합니다. UWB 거리 수신과는 별도입니다.</p></details>
+      </div>
+    </section>
+  </section>
+
+  <section data-view="records" class="view detail-view" aria-labelledby="recordsHeading" hidden>
+    <div class="view-heading"><h1 id="recordsHeading">기록</h1></div>
+    <section class="card">
+      <h2>이벤트 재생</h2>
+      <p class="note" id="replayNote">최근 이벤트를 오래된 순서부터 1초에 한 건씩 재생합니다.</p>
+      <div class="replay-event" id="replayEvent" aria-live="polite">이벤트 기록을 기다리는 중입니다.</div>
+      <label class="replay-track" for="replayPosition"><span id="replayCount">0 / 0</span>
+        <input id="replayPosition" type="range" min="0" max="0" value="0" aria-label="재생할 이벤트 위치" disabled>
+      </label>
+      <div class="replay-actions">
+        <button type="button" id="replayToggle" disabled>재생</button>
+        <button type="button" id="replayPrevious" disabled>이전</button>
+        <button type="button" id="replayNext" disabled>다음</button>
+        <button type="button" id="replayLatest" disabled>최신 이벤트 보기</button>
+      </div>
+    </section>
+    <section class="card"><h2>이벤트</h2><div class="events" id="events"></div></section>
+    <section class="card csv-card">
+      <div><h2>위치 내보내기</h2><p class="note">저장된 위치 기록을 CSV로 받습니다.</p></div>
+      <a class="btn" id="csvLink" href="/api/positions.csv?minutes=60">최근 1시간 CSV</a>
+    </section>
+  </section>
+
+  </div>
+</main>
+
+<footer class="section-nav" id="sectionNav" hidden>
+  <div class="section-nav-inner">
+    <a class="btn nav-home" href="#home" data-view-link="home">메인</a>
+    <nav class="navigation" aria-label="섹션 바로가기">
+      <a href="#overview" data-view-link="overview">상황 요약</a>
+      <a href="#position" data-view-link="position">위치 지도</a>
+      <a href="#floorplan" data-view-link="floorplan">도면 연동</a>
+      <a href="#tags" data-view-link="tags">요구조자</a>
+      <a href="#anchors" data-view-link="anchors">앵커</a>
+      <a href="#records" data-view-link="records">기록</a>
+    </nav>
+    <div class="adjacent-actions" id="adjacentActions">
+      <button type="button" id="previousSection">이전</button>
+      <button type="button" id="nextSection">다음</button>
+    </div>
+    <a class="btn nav-compare" href="#compare" data-view-link="compare">여러 섹션 보기</a>
+  </div>
+</footer>
+<script>
+const embedded = false;
+const standalone = location.protocol === "file:";
+const demoMode = embedded || standalone || new URLSearchParams(location.search).get("demo") === "1";
+const application = embedded ? document.getElementById("fire-tag-design") : document.body;
+const workspace = document.getElementById("workspace");
+const sections = Array.from(application.querySelectorAll("[data-view]"));
+const names = sections.map(section => section.dataset.view);
+const titles = new Map(sections.map(section => [section.dataset.view, section.querySelector("h1")]));
+const links = application.querySelectorAll("[data-view-link]");
+const homePanel = document.getElementById("homePanel");
+const compareSettings = document.getElementById("compareSettings");
+const compareOptions = Array.from(compareSettings.querySelectorAll("input"));
+const sectionTools = document.getElementById("sectionTools");
+const sectionGrid = document.getElementById("sectionGrid");
+const sectionNav = document.getElementById("sectionNav");
+const previousSection = document.getElementById("previousSection");
+const nextSection = document.getElementById("nextSection");
+let route = "home";
+let comparisonOpened = false;
+
+if (standalone || embedded) {
+  const live = document.getElementById("liveMode");
+  live.removeAttribute("href");
+  live.setAttribute("aria-disabled", "true");
+}
+document.getElementById(demoMode ? "demoMode" : "liveMode").setAttribute("aria-current", "true");
+
+function setAdjacentButton(button, name, label) {
+  button.disabled = !name;
+  const title = titles.get(name)?.textContent;
+  button.setAttribute("aria-label", title ? `${label} 섹션 · ${title}` : `${label} 섹션`);
+}
+
+function showPage(view, moveFocus = false) {
+  route = view;
+  application.dataset.route = view;
+  const compare = view === "compare";
+  const visible = compare ? compareOptions.filter(option => option.checked).map(option => option.value) : [view];
+  homePanel.hidden = view !== "home";
+  compareSettings.hidden = !compare;
+  document.getElementById("compareEmpty").hidden = visible.length !== 0;
+  sectionGrid.dataset.compare = String(compare && visible.length > 1);
+  sectionNav.hidden = view === "home";
+  document.getElementById("adjacentActions").hidden = compare;
+  sectionTools.hidden = !visible.some(section => section === "overview" || section === "position" || section === "floorplan" || section === "tags");
+
+  for (const panel of sections) panel.hidden = !visible.includes(panel.dataset.view);
+  for (const link of links) {
+    if (link.dataset.viewLink === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+
+  if (visible.includes("position")) workspace.dispatchEvent(new window.Event("mapvisible"));
+  if (visible.includes("floorplan")) workspace.dispatchEvent(new window.Event("floorplanvisible"));
+
+  const index = names.indexOf(view);
+  setAdjacentButton(previousSection, names[index - 1], "이전");
+  setAdjacentButton(nextSection, index >= 0 ? names[index + 1] : undefined, "다음");
+  const heading = titles.get(view) || (compare ? document.getElementById("compareHeading") : document.getElementById("homeHeading"));
+  if (!embedded) document.title = `FIRE-TAG · ${heading.textContent}`;
+  if (moveFocus) {
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+    if (!embedded) window.scrollTo(0, 0);
+  }
+}
+
+function routeFromLocation() {
+  const hash = location.hash.slice(1);
+  return names.includes(hash) || hash === "compare" ? hash : "home";
+}
+
+function navigate(view) {
+  if (view === "compare" && !comparisonOpened) {
+    comparisonOpened = true;
+    if (names.includes(route)) {
+      const other = route === "position" ? "anchors" : "position";
+      for (const option of compareOptions) option.checked = option.value === route || option.value === other;
+    }
+  }
+  if (view === route) return;
+  if (!embedded) location.hash = view;
+  showPage(view, true);
+}
+
+function adjacent(delta) {
+  const index = names.indexOf(route);
+  if (index >= 0 && names[index + delta]) navigate(names[index + delta]);
+}
+
+application.addEventListener("click", event => {
+  const link = event.target.closest?.("[data-view-link]");
+  if (!link || event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  navigate(link.dataset.viewLink);
+});
+application.querySelector(".skip")?.addEventListener("click", event => {
+  event.preventDefault();
+  workspace.focus();
+});
+for (const option of compareOptions) {
+  option.addEventListener("change", () => {
+    comparisonOpened = true;
+    showPage("compare");
+  });
+}
+previousSection.addEventListener("click", () => adjacent(-1));
+nextSection.addEventListener("click", () => adjacent(1));
+if (!embedded) window.addEventListener("hashchange", () => {
+  const view = routeFromLocation();
+  if (route !== view) showPage(view, true);
+});
+
+const interactiveTarget = "input, select, textarea, button, a, summary, [contenteditable], [role='slider']";
+document.addEventListener("keydown", event => {
+  if (!["ArrowLeft", "ArrowRight"].includes(event.key) || !names.includes(route)) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+  if (event.target.closest?.("input, select, textarea, [contenteditable], [role='slider']")) return;
+  event.preventDefault();
+  adjacent(event.key === "ArrowLeft" ? -1 : 1);
+});
+
+let swipe = null;
+workspace.addEventListener("touchstart", event => {
+  swipe = null;
+  if (event.touches.length !== 1 || !names.includes(route) || event.target.closest?.(interactiveTarget)) return;
+  const touch = event.touches[0];
+  if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
+  swipe = {id: touch.identifier, x: touch.clientX, y: touch.clientY, start: Date.now(), route};
+}, {passive: true});
+workspace.addEventListener("touchcancel", () => { swipe = null; }, {passive: true});
+workspace.addEventListener("touchend", event => {
+  const gesture = swipe;
+  swipe = null;
+  if (!gesture || gesture.route !== route || event.touches.length || Date.now() - gesture.start > 750) return;
+  const touch = Array.from(event.changedTouches).find(pointer => pointer.identifier === gesture.id);
+  if (!touch) return;
+  const dx = touch.clientX - gesture.x, dy = touch.clientY - gesture.y;
+  if (Math.abs(dx) >= 64 && Math.abs(dx) >= Math.abs(dy) * 1.6) adjacent(dx < 0 ? 1 : -1);
+}, {passive: true});
+
+showPage(embedded ? "home" : routeFromLocation());
+</script>
+<script>
+"use strict";
+const POLL_MS = 500;
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("map");
+const layers = {};
+let mapKey = "";
+let lastMapSize = {width: 800, height: 480};
+let unit = 0.1;            // metres per "UI unit", set from the map size
+const tagEls = new Map();  // tag id -> persistent SVG elements
+let selectedTag = 0;
+let latestState = null;
+let tagListKey = "";
+let apiConnected = true;
+let horizontalFlipped = false;
+const SIMULATED = demoMode;
+let selectedFloor = "F1";
+let selectedZone = "Z1";
+let zoneListKey = "";
+const demoStarted = Date.now();
+
+function mapX(x) { return horizontalFlipped ? -x : x; }
+
+function demoState(floorId, t, zoneId = "Z1") {
+  const floor = floorId === "F2" ? {id: "F2", name: "2층"} : {id: "F1", name: "1층"};
+  const names = floor.id === "F1" ? ["교실 101", "교실 102", "계단", "복도", "실습실", "준비실"]
+                                  : ["연구실 201", "연구실 202", "계단", "복도", "회의실", "자료실"];
+  const floorplan = [[0, 7, 6, 12], [6, 7, 12, 12], [12, 7, 18, 12],
+                     [0, 5, 18, 7], [0, 0, 10, 5], [10, 0, 18, 5]]
+    .map(([x0, y0, x1, y1], i) => ({id: `Z${i + 1}`, x0, y0, x1, y1, name: names[i]}));
+  const zone = floorplan.find(r => r.id === zoneId) || floorplan[0];
+  const w = zone.x1 - zone.x0, h = zone.y1 - zone.y0;
+  const anchors = [[.12, .12], [.88, .12], [.12, .88]].map(([x, y], id) =>
+    ({id, x: zone.x0 + w * x, y: zone.y0 + h * y, online: false, age_s: null}));
+  const offset = floor.id === "F1" ? 0 : 3;
+  const position = (i, s) => {
+    const x = i === 0 ? .5 + .2 * Math.sin(s / 8 + offset) : i === 1 ? .32 + .08 * Math.sin(s / 7) : .72 + .08 * Math.sin(s / 10);
+    const y = i === 0 ? .4 + .1 * Math.cos(s / 10) : i === 1 ? .72 + .08 * Math.cos(s / 9) : .68 + .1 * Math.cos(s / 8);
+    return [zone.x0 + w * x, zone.y0 + h * y];
+  };
+  const tags = [0, 1, 2].map(i => {
+    const [x, y] = position(i, t);
+    const ranges = Object.fromEntries(anchors.map(a => [a.id, Math.hypot(x - a.x, y - a.y)]));
+    return {id: offset + i, x, y, lost: false, age_s: 0, rms: null, ranges,
+      uwb_ranges: Object.fromEntries(anchors.map(a => [a.id, {range_m: ranges[a.id], age_s: null, fresh: false}])),
+      trail: [Array.from({length: 31}, (_, n) => position(i, t - 15 + n / 2))],
+      alert_desired: false, alert_confirmed: false};
+  });
+  return {simulated: true, floor, zone, floorplan, room: {x0: 0, y0: 0, x1: 18, y1: 12},
+    db: false, auto_calibrate: false, calibration: null, anchors, tags, commands: [],
+    events: [{age_s: 0, kind: "simulation", message: `${floor.name} ${zone.name} 설치 후보 3대와 가상 Tag ${tags.length}개입니다. 다른 방·벽 너머 수신 미검증입니다.`}]};
+}
+
+function el(name, attrs = {}, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) {
+    // CSS variables are not reliable in SVG presentation attributes; use style.
+    if (typeof v === "string" && v.startsWith("var(")) e.style.setProperty(k, v);
+    else e.setAttribute(k, v);
+  }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (v, d = 2) => (v == null || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
+function ago(s) {
+  if (s == null) return "–";
+  if (s < 1) return "방금";
+  if (s < 60) return `${Math.round(s)}초 전`;
+  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
+  return `${Math.floor(s / 3600)}시간 전`;
+}
+
+// ---- map: static layer (grid, room, anchors) rebuilt only when geometry changes
+function bounds(state, plan) {
+  const xs = [], ys = [];
+  const r = state.room;
+  if (r && !plan) { xs.push(r.x0, r.x1); ys.push(r.y0, r.y1); }
+  if (plan) for (const p of floorplanWorldCorners(plan)) { xs.push(p.x); ys.push(p.y); }
+  state.anchors.forEach(a => { xs.push(a.x); ys.push(a.y); });
+  state.tags.filter(t => Number.isFinite(t.x) && Number.isFinite(t.y)).forEach(t => {
+    xs.push(Math.floor(t.x), Math.ceil(t.x)); ys.push(Math.floor(t.y), Math.ceil(t.y));
+  });
+  if (!xs.length) { xs.push(0, 5); ys.push(0, 4); }
+  const pad = 0.8;
+  return { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad };
+}
+
+function buildStatic(state) {
+  const plan = visibleFloorplan(state);
+  const b = bounds(state, plan);
+  const rect = svg.getBoundingClientRect();
+  if (rect.width && rect.height) lastMapSize = {width: rect.width, height: rect.height};
+  const box = lastMapSize;
+  document.getElementById("mapTitle").textContent = state.simulated ? `가상 훈련동 · ${state.floor.name} · ${state.zone.name} 설치안` : "실내 상대 위치";
+  document.getElementById("mapCaption").textContent = `${state.simulated ? "가상 층 평면 좌표 · 앰버: 선택 구역 설치 후보 · 회색: 수신 미검증 구역 · 단위 m" : "A0 원점 · A1 방향이 +X · 단위 m"}${horizontalFlipped ? " · 좌우 반전 (좌표값 유지)" : ""}`;
+  const key = JSON.stringify([b, plan?.revision, state.room, state.floorplan, state.zone, horizontalFlipped, state.anchors.map(a => [a.id, a.x, a.y]),
+                              Math.round(box.width), Math.round(box.height)]);
+  if (key === mapKey) return;
+  mapKey = key;
+  svg.textContent = "";
+  tagEls.clear();
+  const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  // unit = metres per 14 screen px, so labels stay readable on phones and laptops.
+  const pxPerM = Math.min(box.width / w, box.height / h) || 50;
+  unit = 14 / pxPerM;
+  // y is flipped (screen y grows down, room y grows up): draw at (x, -y).
+  const left = Math.min(mapX(b.x0), mapX(b.x1));
+  svg.setAttribute("viewBox", `${left} ${-b.y1} ${w} ${h}`);
+
+  if (plan) drawFloorplanOnMap(plan);
+  layers.grid = el("g", {}, svg);
+  const step = w > 40 || h > 40 ? 5 : w > 16 || h > 16 ? 2 : 1;
+  for (let x = Math.ceil(b.x0 / step) * step; x <= b.x1; x += step) {
+    el("line", { x1: mapX(x), y1: -b.y0, x2: mapX(x), y2: -b.y1, stroke: "var(--grid)", "stroke-width": unit * 0.08 }, layers.grid);
+    el("text", { x: mapX(x) + unit * 0.2, y: -b.y0 - unit * 0.3, "font-size": unit * 0.8, fill: "var(--faint)" }, layers.grid).textContent = x;
+  }
+  for (let y = Math.ceil(b.y0 / step) * step; y <= b.y1; y += step) {
+    el("line", { x1: mapX(b.x0), y1: -y, x2: mapX(b.x1), y2: -y, stroke: "var(--grid)", "stroke-width": unit * 0.08 }, layers.grid);
+    if (y !== 0) el("text", { x: left + unit * 0.2, y: -y - unit * 0.2, "font-size": unit * 0.8, fill: "var(--faint)" }, layers.grid).textContent = y;
+  }
+  if (state.room && !plan) {
+    const r = state.room;
+    el("rect", { x: Math.min(mapX(r.x0), mapX(r.x1)), y: -r.y1, width: r.x1 - r.x0, height: r.y1 - r.y0, fill: "none",
+                 stroke: "var(--sub)", "stroke-width": unit * 0.12 }, layers.grid);
+  }
+  for (const r of plan ? [] : state.floorplan || []) {
+    const selected = r.id === state.zone?.id;
+    el("rect", { x: Math.min(mapX(r.x0), mapX(r.x1)), y: -r.y1, width: r.x1 - r.x0, height: r.y1 - r.y0,
+      class: selected ? "zone-selected" : "zone-unverified", fill: selected ? "var(--amber)" : "var(--gray)",
+      "fill-opacity": selected ? .14 : .06, stroke: selected ? "var(--amber)" : "var(--sub)",
+      "stroke-width": unit * (selected ? .25 : .12) }, layers.grid);
+    el("text", { x: mapX((r.x0 + r.x1) / 2), y: -r.y1 + unit * 1.3, "text-anchor": "middle",
+      "font-size": unit, fill: "var(--sub)" }, layers.grid).textContent = r.name;
+  }
+  layers.ranges = el("g", {}, svg);
+  if (state.simulated) {
+    const r = state.zone;
+    const clip = el("clipPath", {id: "demo-zone-clip"}, el("defs", {}, svg));
+    el("rect", {x: Math.min(mapX(r.x0), mapX(r.x1)), y: -r.y1,
+      width: r.x1 - r.x0, height: r.y1 - r.y0}, clip);
+    layers.ranges.setAttribute("clip-path", "url(#demo-zone-clip)");
+  }
+  layers.trails = el("g", {}, svg);
+  layers.anchors = el("g", {}, svg);
+  layers.tags = el("g", {}, svg);
+  layers.anchorEls = new Map();
+  state.anchors.forEach(a => {
+    const g = el("g", { transform: `translate(${mapX(a.x)} ${-a.y})` }, layers.anchors);
+    const s = unit * 0.7;
+    const shape = el("path", { d: `M0 ${-s} L${s} ${s * 0.75} L${-s} ${s * 0.75} Z`, "stroke-width": unit * 0.12 }, g);
+    el("text", { x: s * 1.2, y: -s * 0.4, "font-size": unit * 1.0, "font-weight": 700, fill: "var(--text)" }, g).textContent = `A${a.id}`;
+    layers.anchorEls.set(a.id, shape);
+  });
+}
+
+function tagElements(id) {
+  if (tagEls.has(id)) return tagEls.get(id);
+  const t = {
+    ranges: el("g", {}, layers.ranges),
+    trail: el("path", { fill: "none", stroke: "var(--target)", "stroke-opacity": .55,
+                            "stroke-width": unit * 0.12, "stroke-linejoin": "round" }, layers.trails),
+    g: el("g", { class: "tag-g" }, layers.tags),
+  };
+  t.dot = el("circle", { r: unit * 0.6, stroke: "var(--card)", "stroke-width": unit * 0.15 }, t.g);
+  t.label = el("text", { x: unit * 1.0, y: -unit * 0.9, "font-size": unit * 1.0, "font-weight": 700 }, t.g);
+  tagEls.set(id, t);
+  return t;
+}
+
+function drawDynamic(state) {
+  state.anchors.forEach(a => {
+    const shape = layers.anchorEls.get(a.id);
+    if (!shape) return;
+    shape.style.fill = state.simulated ? "var(--amber)" : apiConnected && a.online ? "var(--green)" : "var(--card)";
+    shape.style.stroke = state.simulated ? "var(--amber)" : apiConnected && a.online ? "var(--green)" : "var(--gray)";
+  });
+  const anchorById = new Map(state.anchors.map(a => [a.id, a]));
+  const seen = new Set();
+  state.tags.forEach(tag => {
+    if (!Number.isFinite(tag.x) || !Number.isFinite(tag.y) || state.auto_calibrate) return;
+    seen.add(tag.id);
+    const t = tagElements(tag.id);
+    const lost = tag.lost || !apiConnected;
+    const color = lost ? "var(--gray)" : tag.alert_confirmed ? "var(--red)" : "var(--target)";
+    t.g.style.transform = `translate(${mapX(tag.x)}px, ${-tag.y}px)`;
+    t.dot.style.fill = color;
+    t.label.style.fill = color;
+    t.label.textContent = lost ? `TAG-${tag.id} (마지막 위치)` : `TAG-${tag.id}`;
+    // Server splits the trail at time gaps so outages do not draw a jump.
+    t.trail.setAttribute("d", tag.trail.map(seg =>
+      seg.map(([x, y], i) => `${i ? "L" : "M"}${mapX(x)} ${-y}`).join("")).join(""));
+    t.trail.style.display = lost || tag.id !== selectedTag || !document.getElementById("showTrail").checked ? "none" : "";
+    // Range circles from the last solved cycle.
+    t.ranges.textContent = "";
+    if (!lost && tag.id === selectedTag && document.getElementById("showRanges").checked) {
+      Object.entries(tag.ranges).forEach(([aid, r]) => {
+        const a = anchorById.get(Number(aid));
+        if (!a) return;
+        el("circle", { cx: mapX(a.x), cy: -a.y, r, fill: "none", stroke: "var(--range)", "stroke-opacity": .5,
+                       "stroke-width": unit * 0.08, "stroke-dasharray": `${unit * 0.4} ${unit * 0.3}` }, t.ranges);
+      });
+    }
+  });
+  for (const [id, t] of tagEls) {
+    if (!seen.has(id)) { t.g.remove(); t.trail.remove(); t.ranges.remove(); tagEls.delete(id); }
+  }
+}
+
+// ---- side panels
+function lostReason(state) {
+  const off = state.anchors.filter(a => !a.online).map(a => `A${a.id}`);
+  const online = state.anchors.length - off.length;
+  return online < 3
+    ? `앵커 ${off.join(", ")} 오프라인 — 2D 위치에는 앵커 3대가 필요합니다. 지도는 마지막 위치입니다.`
+    : "앵커의 상태 보고는 수신 중입니다. Tag와 각 앵커 사이 UWB 거리 수신을 확인하세요. 지도는 마지막 위치입니다.";
+}
+
+function currentTag(state) { return state.tags.find(t => t.id === selectedTag) || state.tags[0]; }
+
+function renderSummary(state) {
+  if (!apiConnected) return;
+  const tag = currentTag(state);
+  const online = state.anchors.filter(a => a.online).length;
+  const missing = tag ? state.anchors.filter(a => !tag.uwb_ranges?.[a.id]?.fresh).map(a => `A${a.id}`) : [];
+  const banner = document.getElementById("systemBanner");
+  let kind = "waiting", title = "요구조자 데이터 대기", detail = "Tag 전원과 앵커별 UWB 거리 수신을 확인하세요.";
+  if (state.simulated) {
+    kind = "simulation"; title = `가상 ${state.floor.name} ${state.zone.name} · 설치 후보 계획`;
+    detail = `선택 구역 안에 비공선 앵커 후보 3대와 가상 Tag ${state.tags.length}개만 표시합니다. 다른 방·벽 너머 수신 미검증입니다.`;
+  } else if (state.auto_calibrate) {
+    kind = "calibrating"; title = "앵커 위치를 확인하고 있습니다";
+    detail = state.calibration?.message || "세 앵커의 상호 거리가 검증된 뒤 위치 표시를 시작합니다.";
+  } else if (online < state.anchors.length) {
+    kind = "anchors_missing"; title = "앵커 데이터 수신 중단";
+    detail = state.anchors.filter(a => !a.online).map(a => `A${a.id}`).join(", ") + " 상태 보고가 없습니다. 전원과 A0 USB 연결을 확인하세요.";
+  } else if (tag && missing.length && Object.keys(tag.uwb_ranges || {}).length) {
+    kind = "range_missing"; title = "일부 UWB 거리 수신이 끊겼습니다";
+    detail = `${missing.join(", ")} 거리 미수신 · 앵커 통신 연결과 UWB 거리 수신은 서로 다릅니다.`;
+  } else if (tag?.lost) {
+    kind = "position_waiting"; title = "현재 위치를 확인하고 있습니다";
+    detail = tag.age_s == null ? "아직 세 거리로 위치를 계산하지 못했습니다." : `마지막 위치 갱신 ${ago(tag.age_s)} · 현재 위치로 판단하지 마세요.`;
+  } else if (tag) {
+    kind = "tracking"; title = `TAG-${tag.id} 위치 갱신 중`;
+    detail = `마지막 위치 갱신 ${ago(tag.age_s)} · 앵커 ${online}대의 상태 보고를 수신 중입니다.`;
+  }
+  banner.dataset.state = kind;
+  document.getElementById("statusTitle").textContent = title;
+  document.getElementById("statusDetail").textContent = detail;
+  document.getElementById("trackingCount").textContent = state.auto_calibrate ? "0" : String(state.tags.filter(t => !t.lost).length);
+  document.getElementById("anchorCount").textContent = state.simulated ? `${state.anchors.length} 후보` : `${online} / ${state.anchors.length}`;
+}
+
+function renderZoneSelect(state) {
+  if (!state.simulated) return;
+  const select = document.getElementById("zoneSelect");
+  if (zoneListKey !== state.floor.id) {
+    zoneListKey = state.floor.id;
+    select.innerHTML = state.floorplan.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join("");
+  }
+  selectedZone = state.zone.id;
+  select.value = selectedZone;
+}
+
+function renderTagSelect(state) {
+  const key = state.tags.map(t => t.id).join(",");
+  if (key === tagListKey) return;
+  tagListKey = key;
+  if (!state.tags.some(t => t.id === selectedTag)) selectedTag = state.tags[0]?.id ?? 0;
+  const select = document.getElementById("tagSelect");
+  select.innerHTML = state.tags.map(t => `<option value="${t.id}">TAG-${t.id}</option>`).join("") || '<option value="0">Tag 대기</option>';
+  select.value = String(selectedTag);
+}
+
+function renderCalibration(state) {
+  const c = state.calibration;
+  const measuring = state.auto_calibrate && (!c || c.status !== "done");
+  document.getElementById("calNote").textContent = measuring ? "앵커 위치 측정 전: 지도는 임시 배치" : "";
+  if (!measuring) return "";
+  const n = c ? c.samples : 0, need = c ? c.needed : 60, pct = c?.progress_pct ?? Math.min(100, Math.round((100 * n) / need));
+  return `<p class="tag-name" style="margin-bottom:6px">앵커 위치 자동 측정 중</p>
+    <p class="empty">${esc(c ? c.message : "Anchor 0 데이터를 기다리는 중입니다.")}</p>
+    <div style="height:8px;border-radius:4px;background:var(--grid);margin:10px 0 4px;overflow:hidden">
+      <div style="height:100%;width:${pct}%;background:var(--amber)"></div></div>
+    <p class="note" style="margin:0">표본 수집 ${pct}% · 총 ${n}개 수집. 거리 산포와 삼각형 검증을 통과해야 완료됩니다.</p>
+    <div class="cal-pairs">${Object.entries(c?.pair_counts || {}).map(([pair, count]) => `<span>A${esc(pair[0])}–A${esc(pair[1])} ${count}/${c.pair_needed}</span>`).join("")}</div>`;
+}
+
+function renderTags(state) {
+  const card = document.getElementById("tagInfo");
+  const cal = renderCalibration(state);
+  if (!state.tags.length) {
+    card.innerHTML = cal || `<p class="empty">${state.db
+      ? "아직 계산된 위치가 없습니다. Tag 전원과 앵커 3대 상태를 확인하세요."
+      : "저장된 데이터가 없습니다. 수신기(fire_tag_receiver.py)가 실행 중인지, Anchor 0이 USB로 연결됐는지 확인하세요."}</p>`;
+    return;
+  }
+  const source = currentTag(state);
+  const t = apiConnected ? source : {...source, lost: true};
+  const hasPosition = Number.isFinite(t.x) && Number.isFinite(t.y) && !state.auto_calibrate;
+  card.innerHTML = cal + `
+    <div class="tag-head">
+      <span class="tag-name">TAG-${t.id}</span>
+      <span class="badge ${state.simulated ? "plan" : t.lost ? "lost" : "live"}">${state.simulated ? "가상 Tag" : t.lost ? "위치 갱신 끊김" : "추적 중"}</span>
+    </div>
+    ${hasPosition && t.lost ? `<p class="empty" style="margin-bottom:6px">${lostReason(state)}</p>` : ""}
+    <div class="coords-caption">${state.simulated ? `${state.floor.name} ${state.zone.name} 안의 가상 좌표` : hasPosition ? t.lost ? "마지막 위치 · 현재 위치 확인 불가" : "현재 상대 위치" : "위치 계산 대기"}</div>
+    <div class="coords">${hasPosition ? `X ${fmt(t.x)} · Y ${fmt(t.y)} <small style="font-size:13px;color:var(--sub)">m</small>` : "—"}</div>
+    <dl class="kv">
+      <dt>마지막 갱신</dt><dd>${ago(t.age_s)}</dd>
+      <dt title="거리와 계산 위치의 불일치량이며, 실제 위치 오차가 아닙니다">거리 일치 잔차</dt><dd>${hasPosition && !state.simulated ? fmt(t.rms) + " m" : "—"}</dd>
+    </dl>
+    <div class="range-grid" aria-label="앵커별 UWB 거리">${state.anchors.map(a => {
+      const r = t.uwb_ranges?.[a.id];
+      const fresh = apiConnected && r?.fresh;
+      return `<div class="range-row ${fresh ? "" : "stale"}"><b>A${a.id}</b><small>${state.simulated ? "가상 직선거리" : !apiConnected ? "Pi 연결 끊김 · 마지막 값" : r ? `${fresh ? "수신 중" : "수신 중단"} · ${ago(r.age_s)}` : "UWB 거리 수신 기록 없음"}</small><strong>${r ? fmt(r.range_m) + " m" : "—"}</strong></div>`;
+    }).join("")}</div><p class="note">${state.simulated ? "가상 좌표에서 계산한 거리이며 UWB 실측값이 아닙니다." : "UWB 거리는 앵커가 측정한 값입니다. 끊긴 거리값은 마지막 수신값입니다."}</p>`;
+}
+
+function renderAnchors(state) {
+  document.getElementById("anchorList").innerHTML = state.anchors.map(a => {
+    const online = apiConnected && a.online;
+    const link = state.simulated ? "설치 후보 · 실측 필요" : a.id === 0 ? "USB 게이트웨이" : "ESP-NOW 중계";
+    return `<div class="row">
+      <span class="dot ${state.simulated ? "warn" : online ? "ok" : a.age_s == null ? "" : "bad"}"></span>
+      <span class="name">A${a.id}</span>
+      <span style="color:var(--sub)">(${fmt(a.x, 1)}, ${fmt(a.y, 1)})</span>
+      <span class="meta">${state.simulated ? "시뮬레이션" : !apiConnected ? "Pi 연결 끊김" : online ? `통신 연결 · ${ago(a.age_s)}` : a.age_s == null ? "수신 기록 없음" : `${ago(a.age_s)} 마지막 수신`}<br><small>${link}</small></span>
+    </div>`;
+  }).join("");
+}
+
+function renderEvents(state) {
+  const box = document.getElementById("events");
+  box.innerHTML = state.events.length
+    ? state.events.map(e => `<div class="ev ${/offline|lost|failed/.test(e.kind) ? "bad" : ""}">
+        <time>${ago(e.age_s)}</time><span>${esc(e.message)}</span></div>`).join("")
+    : '<p class="empty">이벤트 없음</p>';
+}
+
+// ---- controls (Pi -> anchors -> tag)
+const ACK_TEXT = ok => (ok ? "성공" : "실패");
+let alertTag = 0;
+let alertDesired = false;
+let rebootKey = "";
+
+async function post(path, body) {
+  if (SIMULATED) throw new Error("가상 화면에서는 실제 장비 명령을 보낼 수 없습니다");
+  if (!apiConnected) throw new Error("Pi 연결이 끊겨 명령을 보낼 수 없습니다");
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+function note(id, text, cls = "") {
+  const n = document.getElementById(id);
+  n.textContent = text;
+  n.className = "note " + cls;
+}
+
+document.getElementById("alertBtn").addEventListener("click", async e => {
+  const button = e.currentTarget;
+  const turnOn = !alertDesired;
+  if (!turnOn && !confirm("요구조자 경보를 끌까요?")) return;
+  button.disabled = true;
+  try { await post("/api/alert", { tag: alertTag, on: turnOn }); alertDesired = turnOn; }
+  catch (err) { note("alertNote", `요청 실패: ${err.message}`, "bad"); }
+  finally { button.disabled = SIMULATED || !apiConnected; }
+});
+
+async function sendCommand(cmd, target, label) {
+  try {
+    const { id } = await post("/api/command", { cmd, target });
+    note("cmdNote", `${label} #${id} 전송 중…`);
+  } catch (err) { note("cmdNote", `${label} 실패: ${err.message}`, "bad"); }
+}
+document.getElementById("pingBtn").addEventListener("click", () => sendCommand("ping", "all", "전체 점검"));
+
+function renderControls(state) {
+  const tag = currentTag(state);
+  alertTag = tag ? tag.id : 0;
+  alertDesired = tag ? tag.alert_desired : alertDesired;
+  const btn = document.getElementById("alertBtn");
+  btn.disabled = SIMULATED || !apiConnected || !state.db || !tag;
+  btn.textContent = alertDesired ? "경보 끄기" : "경보 켜기";
+  btn.className = alertDesired ? "" : "danger";
+  if (SIMULATED) note("alertNote", "가상 화면 · 실제 Tag 경보 명령 차단");
+  else if (!apiConnected) note("alertNote", "Pi 연결이 끊겨 명령을 보낼 수 없습니다", "bad");
+  else if (!tag) note("alertNote", "Tag 위치가 수신되면 경보를 보낼 수 있습니다");
+  else if (alertDesired && tag.alert_confirmed) note("alertNote", "Tag가 경보를 받았습니다 (LED 점멸 중)", "ok");
+  else if (alertDesired) note("alertNote", tag.lost ? "Tag 연결이 끊겨 전달 대기 중…" : "앵커를 거쳐 Tag로 전달 중…");
+  else if (tag.alert_confirmed) note("alertNote", "경보 해제 전달 중…");
+  else note("alertNote", "요구조자 Tag의 LED를 깜빡여 구조 접근을 알립니다");
+
+  // One reboot button per anchor, rebuilt only when the anchor list changes.
+  const key = state.anchors.map(a => a.id).join(",");
+  if (key !== rebootKey) {
+    rebootKey = key;
+    const box = document.getElementById("cmdButtons");
+    box.querySelectorAll(".reboot").forEach(b => b.remove());
+    state.anchors.forEach(a => {
+      const b = document.createElement("button");
+      b.className = "small reboot";
+      b.textContent = `A${a.id} 재시작`;
+      b.addEventListener("click", () => {
+        if (confirm(`Anchor ${a.id}를 재시작할까요? 약 3초간 위치 계산이 멈춥니다.`)) sendCommand("reboot", a.id, `A${a.id} 재시작`);
+      });
+      box.appendChild(b);
+    });
+  }
+  document.getElementById("cmdButtons").querySelectorAll(".reboot").forEach(b => { b.disabled = SIMULATED || !apiConnected; });
+  if (SIMULATED) note("cmdNote", "가상 화면 · 실제 장비 점검과 재시작 명령 차단");
+
+  const c = state.commands[0];
+  if (c) {
+    const label = `${c.target === "all" ? "전체" : `A${c.target}`} ${c.cmd === "ping" ? "점검" : "재시작"} #${c.id}`;
+    const acks = Object.entries(c.acks).map(([a, ok]) => `A${a} ${ACK_TEXT(ok)}`).join(", ");
+    if (c.status === "done") note("cmdNote", `${label} 완료 (${ago(c.age_s)}): ${acks}`, "ok");
+    else if (c.status === "failed") note("cmdNote", `${label} 실패 (${ago(c.age_s)}): ${acks || "응답 없음"} — 이벤트 참고`, "bad");
+    else note("cmdNote", `${label} 전송 중… ${acks}`);
+  }
+}
+
+function setLink(ok, text) {
+  apiConnected = ok;
+  document.getElementById("linkDot").className = "dot " + (SIMULATED ? "warn" : ok ? "ok" : "bad");
+  document.getElementById("linkText").textContent = text;
+  document.getElementById("pingBtn").disabled = SIMULATED || !ok;
+  if (!ok) {
+    document.getElementById("systemBanner").dataset.state = "offline";
+    document.getElementById("statusTitle").textContent = "Pi 연결이 끊겼습니다";
+    document.getElementById("statusDetail").textContent = "화면에는 이전에 받은 정보가 남아 있습니다. 현재 상태로 판단하지 마세요.";
+    document.getElementById("trackingCount").textContent = "—";
+    document.getElementById("anchorCount").textContent = "—";
+    document.getElementById("alertBtn").disabled = true;
+    renderReception(latestState);
+    renderFloorplan(latestState);
+    if (latestState) { renderTags(latestState); renderAnchors(latestState); renderControls(latestState); drawDynamic(latestState); }
+  }
+}
+
+document.getElementById("tagSelect").addEventListener("change", e => {
+  selectedTag = Number(e.target.value);
+  if (latestState) { renderSummary(latestState); renderReception(latestState); renderFloorplan(latestState); renderTags(latestState); renderControls(latestState); drawDynamic(latestState); }
+});
+for (const id of ["showTrail", "showRanges"]) document.getElementById(id).addEventListener("change", () => { if (latestState) drawDynamic(latestState); });
+document.getElementById("flipHorizontal").addEventListener("change", e => {
+  horizontalFlipped = e.target.checked;
+  if (latestState) { buildStatic(latestState); drawDynamic(latestState); }
+});
+document.getElementById("floorSelect").addEventListener("change", e => {
+  if (!SIMULATED) return;
+  selectedFloor = e.target.value;
+  selectedZone = "Z1";
+  renderState(demoState(selectedFloor, (Date.now() - demoStarted) / 1000, selectedZone));
+});
+document.getElementById("zoneSelect").addEventListener("change", e => {
+  if (!SIMULATED) return;
+  selectedZone = e.target.value;
+  renderState(demoState(selectedFloor, (Date.now() - demoStarted) / 1000, selectedZone));
+});
+
+if (SIMULATED) {
+  document.getElementById("demoPanel").hidden = false;
+  document.getElementById("monitoringKind").textContent = "SIMULATION · 구역별 설치 후보";
+  document.getElementById("trackingLabel").textContent = "선택 구역 가상 Tag";
+  document.getElementById("anchorLabel").textContent = "선택 구역 앵커";
+  document.getElementById("anchorLegend").textContent = "앰버 삼각형: 설치 후보 · 실제 연결 아님";
+  document.getElementById("rangeLegend").textContent = "가상 직선거리 원 · 통신 범위 아님";
+  document.getElementById("footerNote").textContent = "가상 구역별 설치안입니다. 벽·거리·현장 조건에 따른 수신 여부는 실측해야 합니다. 현 펌웨어는 단일 구역·앵커 3대용이며 다중 구역 통합·실제 구역 전환은 미구현입니다.";
+  const csv = document.getElementById("csvLink");
+  csv.removeAttribute("href");
+  csv.setAttribute("aria-disabled", "true");
+  csv.textContent = "가상 화면 · 실측 CSV 차단";
+}
+
+let mapRecorder = null;
+let recordingUrl = null;
+function recordingLabel(state) {
+  if (SIMULATED || state?.simulated) return `시뮬레이션 · ${state?.floor?.name || ""} ${state?.zone?.name || "구역"} 설치 후보 · 벽 너머 미검증`;
+  if (!apiConnected) return "실측 · Pi 연결 끊김 · 마지막 정보";
+  return "실측 · " + document.getElementById("statusTitle").textContent;
+}
+
+async function recordMap() {
+  if (mapRecorder?.state === "recording") { mapRecorder.stop(); return; }
+  const button = document.getElementById("recordBtn"), hint = document.getElementById("recordNote");
+  const download = document.getElementById("recordDownload");
+  if (!latestState || !globalThis.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    hint.textContent = "현재 브라우저에서 지도 녹화를 시작할 수 없습니다."; return;
+  }
+  button.disabled = true;
+  const canvas = document.createElement("canvas"); canvas.width = 1280; canvas.height = 720;
+  const ctx = canvas.getContext("2d"), colors = getComputedStyle(document.documentElement);
+  let stream, timer, stopTimer, failed = false;
+  try {
+    async function frame() {
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", NS); clone.setAttribute("width", "1240"); clone.setAttribute("height", "540");
+      clone.style.cssText = "width:1240px;height:540px;font-family:system-ui,sans-serif";
+      const markup = new XMLSerializer().serializeToString(clone).replace(/var\((--[\w-]+)\)/g,
+        (_, name) => colors.getPropertyValue(name).trim());
+      const url = URL.createObjectURL(new Blob([markup], {type: "image/svg+xml"}));
+      const img = new Image();
+      try { await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error("지도 이미지 변환 실패")); img.src = url; }); }
+      finally { URL.revokeObjectURL(url); }
+      ctx.fillStyle = colors.getPropertyValue("--bg"); ctx.fillRect(0, 0, 1280, 720);
+      ctx.fillStyle = colors.getPropertyValue("--text"); ctx.font = "bold 25px system-ui,sans-serif";
+      ctx.fillText("FIRE-TAG · " + recordingLabel(latestState), 24, 36);
+      ctx.font = "18px system-ui,sans-serif";
+      ctx.fillText(new Date().toLocaleString() + " · " + document.getElementById("mapCaption").textContent, 24, 66);
+      ctx.drawImage(img, 20, 86, 1240, 540);
+      const tag = currentTag(latestState);
+      const ranges = latestState.anchors.map(a => {
+        const r = tag?.uwb_ranges?.[a.id];
+        return `A${a.id}: ${fmt(r?.range_m)} m (${SIMULATED || latestState.simulated ? "가상 직선거리" : apiConnected && r?.fresh ? "수신 중" : "미수신"})`;
+      }).join("    ");
+      ctx.fillText(`TAG-${tag?.id ?? "–"}    ${ranges}`, 24, 655);
+      ctx.font = "16px system-ui,sans-serif";
+      ctx.fillText("지도 녹화 · 위치 정확도 또는 화재 환경 검증 영상이 아닙니다.", 24, 690);
+    }
+    await frame();
+    stream = canvas.captureStream(10);
+    const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
+    if (!mimeType) throw new Error("WebM 녹화 미지원");
+    const recorder = new MediaRecorder(stream, {mimeType}); mapRecorder = recorder;
+    const chunks = [], started = Date.now();
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onerror = () => { failed = true; hint.textContent = "녹화 중 오류가 발생했습니다."; if (recorder.state !== "inactive") recorder.stop(); };
+    recorder.onstop = () => {
+      clearTimeout(timer); clearTimeout(stopTimer); stream.getTracks().forEach(t => t.stop());
+      mapRecorder = null; button.disabled = false; button.textContent = "지도 60초 녹화";
+      if (!chunks.length || failed) { hint.textContent = "녹화를 완료하지 못했습니다."; return; }
+      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+      recordingUrl = URL.createObjectURL(new Blob(chunks, {type: mimeType}));
+      download.href = recordingUrl; download.download = `fire-tag-${SIMULATED ? "simulation" : "live"}-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`;
+      download.hidden = false; hint.textContent = "녹화 종료 · 영상 저장을 누르세요.";
+    };
+    recorder.start(1000);
+    download.hidden = true; button.disabled = false; button.textContent = "녹화 중지";
+    async function nextFrame() {
+      if (recorder.state !== "recording") return;
+      try {
+        await frame(); hint.textContent = `녹화 중 · ${Math.floor((Date.now() - started) / 1000)} / 60초`;
+        if (recorder.state === "recording") timer = setTimeout(nextFrame, 200);
+      } catch (e) { failed = true; hint.textContent = String(e.message); recorder.stop(); }
+    }
+    stopTimer = setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 60000);
+    nextFrame();
+  } catch (e) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    mapRecorder = null; button.disabled = false; hint.textContent = "녹화 시작 실패: " + e.message;
+  }
+}
+document.getElementById("recordBtn").addEventListener("click", recordMap);
+
+// The receiver reports distance freshness independently of anchor heartbeats.
+function renderReception(state) {
+  const tag = state && currentTag(state);
+  const note = document.getElementById("receptionNote");
+  const list = document.getElementById("receptionList");
+  if (!tag || !state.anchors.length) {
+    note.textContent = apiConnected ? "선택할 Tag의 거리 기록을 기다리는 중입니다." : "Pi 연결 끊김 · 받은 거리 기록이 없습니다.";
+    list.textContent = "";
+    return;
+  }
+  const ranges = tag.uwb_ranges || {};
+  const missing = state.anchors.filter(a => !ranges[a.id]?.fresh).map(a => `A${a.id}`);
+  if (state.simulated) note.textContent = `TAG-${tag.id} · 가상 거리 예시. 실측 화면에서는 앵커별 수신 시각이 표시됩니다.`;
+  else if (!apiConnected) note.textContent = `TAG-${tag.id} · Pi 연결 끊김. 아래는 연결 중 마지막으로 받은 정보입니다.`;
+  else if (missing.length) note.textContent = `TAG-${tag.id} · ${missing.join(", ")} 거리 미수신`;
+  else note.textContent = `TAG-${tag.id} · 모든 앵커에서 거리 수신 중`;
+
+  list.innerHTML = state.anchors.map(anchor => {
+    const range = ranges[anchor.id];
+    const status = !apiConnected || state.simulated ? "unknown" : range?.fresh ? "fresh" : "stale";
+    const label = state.simulated ? "가상 거리" : !apiConnected ? "현재 상태 확인 불가" : range?.fresh ? "수신 중" : range ? "수신 중단" : "수신 기록 없음";
+    const age = range?.age_s;
+    const distance = Number.isFinite(range?.range_m) ? `${fmt(range.range_m)} m` : "";
+    const detail = state.simulated ? distance || "—" : Number.isFinite(age)
+      ? `마지막 수신 ${ago(age)}${distance ? " · " + distance : ""}` : "마지막 수신 시각 없음";
+    return `<li class="reception-row" data-status="${status}">
+      <strong>A${esc(anchor.id)}</strong><span class="reception-state">${label}</span><span class="reception-age">${detail}</span>
+    </li>`;
+  }).join("");
+}
+
+// Freeze the list when replay starts or the operator seeks. Polling can continue
+// to update the recent-events list without shifting the replay cursor.
+const replay = {
+  event: document.getElementById("replayEvent"),
+  count: document.getElementById("replayCount"),
+  position: document.getElementById("replayPosition"),
+  toggle: document.getElementById("replayToggle"),
+  previous: document.getElementById("replayPrevious"),
+  next: document.getElementById("replayNext"),
+  latest: document.getElementById("replayLatest"),
+};
+let replaySource = [];
+let replaySnapshot = null;
+let replayIndex = 0;
+let replayTimer = null;
+
+function eventsForReplay(state) {
+  if (!state.simulated) return state.events;
+  return [
+    ...state.events,
+    {age_s: 5, kind: "simulation", message: "가상 훈련 예시 · A2 거리 수신이 끊겼습니다."},
+    {age_s: 11, kind: "simulation", message: "가상 훈련 · 시뮬레이션을 시작했습니다."},
+  ];
+}
+
+function replayItems(events) {
+  // The API returns recent events newest first. Reversing before sorting
+  // preserves chronological order when rounded ages tie.
+  return [...events].reverse()
+    .filter(event => Number.isFinite(event.age_s))
+    .sort((a, b) => b.age_s - a.age_s);
+}
+
+function renderReplay() {
+  const items = replaySnapshot || replaySource;
+  const length = items.length;
+  const current = items[replayIndex];
+  const message = current
+    ? `첫 이벤트 +${fmt(items[0].age_s - current.age_s, 1)}초 · ${current.message}`
+    : "재생할 이벤트가 없습니다.";
+  if (replay.event.textContent !== message) replay.event.textContent = message;
+  replay.count.textContent = length ? `${replayIndex + 1} / ${length}` : "0 / 0";
+  replay.position.max = String(Math.max(0, length - 1));
+  replay.position.value = String(replayIndex);
+  replay.position.setAttribute("aria-valuetext", replay.count.textContent);
+  replay.position.disabled = length < 2;
+  replay.previous.disabled = replayIndex === 0;
+  replay.next.disabled = replayIndex >= length - 1;
+  replay.toggle.disabled = length < 2;
+  replay.latest.disabled = !replaySnapshot;
+  replay.toggle.textContent = replayTimer === null ? "재생" : "일시정지";
+}
+
+function stopReplay() {
+  if (replayTimer !== null) clearInterval(replayTimer);
+  replayTimer = null;
+}
+
+function moveReplay(index) {
+  replaySnapshot ??= replaySource;
+  replayIndex = Math.max(0, Math.min(index, replaySnapshot.length - 1));
+  renderReplay();
+}
+
+replay.toggle.addEventListener("click", () => {
+  if (replayTimer !== null) {
+    stopReplay();
+    renderReplay();
+    return;
+  }
+  replaySnapshot ??= replaySource;
+  if (replayIndex >= replaySnapshot.length - 1) replayIndex = 0;
+  replayTimer = setInterval(() => {
+    if (replayIndex + 1 >= replaySnapshot.length - 1) stopReplay();
+    moveReplay(replayIndex + 1);
+  }, 1000);
+  renderReplay();
+});
+replay.previous.addEventListener("click", () => { stopReplay(); moveReplay(replayIndex - 1); });
+replay.next.addEventListener("click", () => { stopReplay(); moveReplay(replayIndex + 1); });
+replay.position.addEventListener("input", () => { stopReplay(); moveReplay(Number(replay.position.value)); });
+replay.latest.addEventListener("click", () => {
+  stopReplay();
+  replaySnapshot = null;
+  replayIndex = 0;
+  renderReplay();
+});
+
+// Align image pixels to the existing metre coordinates with one scale and rotation.
+// The triangle winding determines whether image Y and world Y have opposite signs.
+function fitFloorplan(pixels, metres) {
+  const pointsValid = points => points.length === 3 && points.every(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (!pointsValid(pixels) || !pointsValid(metres)) return null;
+  const winding = ([p, q, r]) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  const largestEdgeSquared = ([p, q, r]) => Math.max(
+    (p.x - q.x) ** 2 + (p.y - q.y) ** 2,
+    (p.x - r.x) ** 2 + (p.y - r.y) ** 2,
+    (q.x - r.x) ** 2 + (q.y - r.y) ** 2,
+  );
+  const pixelWinding = winding(pixels), metreWinding = winding(metres);
+  if (Math.abs(pixelWinding) <= largestEdgeSquared(pixels) * 0.001 ||
+      Math.abs(metreWinding) <= largestEdgeSquared(metres) * 0.001) return null;
+
+  const direction = Math.sign(pixelWinding) === Math.sign(metreWinding) ? 1 : -1;
+  const centroid = points => points.reduce((sum, p) => ({x: sum.x + p.x / 3, y: sum.y + p.y / 3}), {x: 0, y: 0});
+  const source = centroid(pixels), target = centroid(metres);
+  let variance = 0, dot = 0, cross = 0;
+  pixels.forEach((p, index) => {
+    const x = p.x - source.x, y = (p.y - source.y) * direction;
+    const dx = metres[index].x - target.x, dy = metres[index].y - target.y;
+    variance += x * x + y * y;
+    dot += x * dx + y * dy;
+    cross += x * dy - y * dx;
+  });
+  const a = dot / variance, b = cross / variance;
+  const c = -b * direction, d = a * direction;
+  const determinant = a * d - b * c;
+  if (!Number.isFinite(determinant) || determinant === 0) return null;
+  const transform = {
+    a, b, c, d,
+    e: target.x - a * source.x - c * source.y,
+    f: target.y - b * source.x - d * source.y,
+    determinant,
+  };
+  const residual = Math.max(...pixels.map((point, index) => {
+    const aligned = floorplanToWorld(transform, point);
+    return Math.hypot(aligned.x - metres[index].x, aligned.y - metres[index].y);
+  }));
+  return {...transform, residual};
+}
+
+function floorplanToWorld(t, point) {
+  return {x: t.a * point.x + t.c * point.y + t.e, y: t.b * point.x + t.d * point.y + t.f};
+}
+
+function worldToFloorplan(t, point) {
+  const x = point.x - t.e, y = point.y - t.f;
+  return {x: (t.d * x - t.c * y) / t.determinant, y: (-t.b * x + t.a * y) / t.determinant};
+}
+
+const floorplan = {
+  fileInput: document.getElementById("planFile"),
+  fileStatus: document.getElementById("planFileStatus"),
+  image: document.getElementById("planImage"),
+  viewport: document.getElementById("planViewport"),
+  markers: document.getElementById("planMarkers"),
+  target: document.getElementById("planPointTarget"),
+  stepButtons: Array.from(document.querySelectorAll("[data-plan-anchor]")),
+  apply: document.getElementById("applyFloorplan"),
+  reset: document.getElementById("resetFloorplan"),
+  status: document.getElementById("planAlignmentStatus"),
+  tagStatus: document.getElementById("planTagStatus"),
+  mapToggle: document.getElementById("showFloorplan"),
+  imageData: null,
+  points: new Map(),
+  cursor: null,
+  placing: null,
+  alignment: null,
+  alignmentError: "",
+  revision: 0,
+  uploadVersion: 0,
+};
+const floorplanAnchorIds = floorplan.stepButtons.map(button => button.dataset.planAnchor);
+
+function floorplanFrame(state) {
+  if (!state || state.auto_calibrate) return null;
+  const anchors = floorplanAnchorIds.map(id => state.anchors.find(anchor => String(anchor.id) === id));
+  if (!anchors.every(anchor => anchor && Number.isFinite(anchor.x) && Number.isFinite(anchor.y))) return null;
+  const coordinates = anchors.map(anchor => [anchor.x, anchor.y]);
+  return {anchors, key: JSON.stringify([Boolean(state.simulated), state.floor?.id, state.zone?.id, coordinates])};
+}
+
+function registeredFloorplan(state) {
+  const alignment = floorplan.alignment;
+  return alignment && floorplanFrame(state)?.key === alignment.key ? alignment : null;
+}
+
+function visibleFloorplan(state) {
+  return floorplan.mapToggle.checked ? registeredFloorplan(state) : null;
+}
+
+function floorplanWorldCorners(alignment) {
+  const {width, height} = floorplan.imageData;
+  return [{x: 0, y: 0}, {x: width, y: 0}, {x: width, y: height}, {x: 0, y: height}]
+    .map(point => floorplanToWorld(alignment.transform, point));
+}
+
+function drawFloorplanOnMap(alignment) {
+  const t = alignment.transform;
+  const sign = horizontalFlipped ? -1 : 1;
+  const {width, height, src} = floorplan.imageData;
+  el("image", {
+    href: src, x: 0, y: 0, width, height, opacity: 0.54, preserveAspectRatio: "none",
+    transform: `matrix(${sign * t.a} ${-t.b} ${sign * t.c} ${-t.d} ${sign * t.e} ${-t.f})`,
+    "data-floorplan-layer": "true",
+  }, svg);
+}
+
+function showPlanMessage(node, message) {
+  if (node.textContent !== message) node.textContent = message;
+}
+
+function renderFloorplan(state) {
+  const image = floorplan.imageData;
+  const alignment = registeredFloorplan(state);
+  floorplan.mapToggle.disabled = !alignment;
+  if (!image) return;
+  const frame = floorplanFrame(state);
+  const placing = floorplan.placing;
+  const count = floorplan.points.size;
+  floorplan.stepButtons.forEach(button => {
+    const id = button.dataset.planAnchor;
+    button.disabled = false;
+    button.setAttribute("aria-pressed", String(id === placing));
+    showPlanMessage(button.querySelector("span"), floorplan.points.has(id) ? "지정됨" : "미지정");
+  });
+  floorplan.target.hidden = placing === null;
+  if (placing !== null) floorplan.target.setAttribute("aria-label", `도면에 A${placing} 기준점 지정`);
+  floorplan.reset.disabled = count === 0;
+  floorplan.apply.disabled = !frame || !apiConnected || count < floorplanAnchorIds.length;
+  const message = floorplan.alignmentError || (placing !== null
+    ? `도면에서 A${placing}의 설치 지점을 누르세요. 기준점 ${count} / 3`
+    : alignment
+      ? `도면 연동 완료 · 기준점 일치 오차 최대 ${fmt(alignment.transform.residual)} m`
+      : floorplan.alignment
+        ? "앵커 좌표 또는 구역이 바뀌었습니다. 기준점을 확인한 뒤 다시 맞추세요."
+        : !frame || !apiConnected
+          ? "대시보드에서 A0·A1·A2 좌표를 받아야 기준점을 맞출 수 있습니다."
+          : "기준점 3곳을 지정한 뒤 ‘기준점 맞추기’를 누르세요.");
+  showPlanMessage(floorplan.status, message);
+
+  const widthOnScreen = floorplan.image.getBoundingClientRect().width || 680;
+  const unit = Math.max(5, image.width / widthOnScreen * 7);
+  floorplan.markers.textContent = "";
+  function labelPoint(point, label, fill, id) {
+    const font = unit * 1.75;
+    const badgeWidth = font * label.length * 0.66 + unit * 1.2;
+    const badgeHeight = font + unit * 0.65;
+    const preferRight = point.x + unit * 1.45 + badgeWidth <= image.width;
+    const x = Math.max(0, Math.min(image.width - badgeWidth, preferRight
+      ? point.x + unit * 1.45 : point.x - unit * 1.45 - badgeWidth));
+    const y = Math.max(0, Math.min(image.height - badgeHeight, point.y - badgeHeight * 0.9));
+    const group = el("g", {"data-plan-marker": id}, floorplan.markers);
+    el("circle", {cx: point.x, cy: point.y, r: unit, fill, stroke: "#07142c", "stroke-width": unit / 3}, group);
+    el("rect", {x, y, width: badgeWidth, height: badgeHeight, rx: unit * 0.45, fill: "#07142c"}, group);
+    el("text", {
+      x: x + badgeWidth / 2, y: y + badgeHeight * 0.73,
+      "text-anchor": "middle", fill, "font-weight": 700, "font-size": font,
+    }, group).textContent = label;
+  }
+  for (const [id, point] of floorplan.points) labelPoint(point, `A${id}`, "#ffce78", `anchor-${id}`);
+
+  floorplan.tagStatus.hidden = !alignment;
+  const tag = state && currentTag(state);
+  if (alignment && Number.isFinite(tag?.x) && Number.isFinite(tag?.y)) {
+    const point = worldToFloorplan(alignment.transform, tag);
+    const tagLabel = `TAG-${tag.id}`;
+    const lost = tag.lost || !apiConnected;
+    const location = lost ? "마지막 위치" : state.simulated ? "가상 위치" : "현재 위치";
+    const inside = point.x >= 0 && point.y >= 0 && point.x <= image.width && point.y <= image.height;
+    if (inside) labelPoint(point, tagLabel, lost ? "#b7c4d5" : "#67e8ff", "tag");
+    showPlanMessage(floorplan.tagStatus, `${tagLabel} · ${location} X ${fmt(tag.x)} · Y ${fmt(tag.y)} m${inside ? "" : " · 도면 범위 밖"}`);
+  } else if (alignment) {
+    showPlanMessage(floorplan.tagStatus, "표시할 Tag 좌표를 기다리는 중입니다.");
+  }
+  if (placing !== null && floorplan.cursor) {
+    const {x, y} = floorplan.cursor;
+    el("path", {
+      d: `M${x - unit * 2} ${y}h${unit * 4}M${x} ${y - unit * 2}v${unit * 4}`,
+      fill: "none", stroke: "#1789ce", "stroke-width": unit / 3,
+    }, floorplan.markers);
+  }
+}
+
+function refreshFloorplan() {
+  renderFloorplan(latestState);
+  if (latestState) {
+    buildStatic(latestState);
+    drawDynamic(latestState);
+  }
+}
+
+function installFloorplan(image) {
+  floorplan.imageData = image;
+  floorplan.points.clear();
+  floorplan.alignment = null;
+  floorplan.alignmentError = "";
+  floorplan.placing = floorplanAnchorIds[0];
+  floorplan.cursor = null;
+  floorplan.mapToggle.checked = false;
+  floorplan.image.src = image.src;
+  floorplan.image.width = image.width;
+  floorplan.image.height = image.height;
+  floorplan.markers.setAttribute("viewBox", `0 0 ${image.width} ${image.height}`);
+  floorplan.viewport.hidden = false;
+  document.getElementById("planEmpty").hidden = true;
+  showPlanMessage(floorplan.fileStatus, image.name);
+  refreshFloorplan();
+}
+
+async function readFloorplanFile(file) {
+  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const ascii = (start, end) => String.fromCharCode(...signature.slice(start, end));
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => signature[index] === byte);
+  const jpeg = signature[0] === 255 && signature[1] === 216 && signature[2] === 255;
+  const webp = ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+  const type = png ? "image/png" : jpeg ? "image/jpeg" : webp ? "image/webp" : null;
+  if (!type) throw new Error("PNG, JPG 또는 WebP 도면을 선택하세요.");
+  const objectUrl = URL.createObjectURL(new Blob([file], {type}));
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("도면 이미지를 읽을 수 없습니다. 파일을 다시 확인하세요."));
+      image.src = objectUrl;
+    });
+    // A compact inline raster also works in the existing SVG-to-WebM recorder.
+    const scale = Math.min(1, 3200 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("이 브라우저에서 도면을 표시할 수 없습니다.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const src = canvas.toDataURL("image/webp", 0.92);
+    if (src === "data:,") throw new Error("도면을 표시할 수 없습니다.");
+    return {src, width: canvas.width, height: canvas.height, name: file.name};
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function placeFloorplanPoint(point) {
+  const id = floorplan.placing;
+  if (!floorplan.imageData || id === null) return;
+  floorplan.points.set(id, point);
+  floorplan.alignment = null;
+  floorplan.alignmentError = "";
+  floorplan.placing = floorplanAnchorIds.find(anchor => !floorplan.points.has(anchor)) ?? null;
+  floorplan.cursor = null;
+  refreshFloorplan();
+  if (floorplan.placing === null && document.activeElement === floorplan.target) floorplan.apply.focus();
+}
+
+document.getElementById("choosePlanFile").addEventListener("click", () => floorplan.fileInput.click());
+floorplan.fileInput.addEventListener("change", async () => {
+  const file = floorplan.fileInput.files?.[0];
+  if (!file) return;
+  floorplan.fileInput.value = "";
+  const version = ++floorplan.uploadVersion;
+  showPlanMessage(floorplan.fileStatus, "도면을 불러오는 중…");
+  try {
+    const image = await readFloorplanFile(file);
+    if (version === floorplan.uploadVersion) installFloorplan(image);
+  } catch (error) {
+    if (version === floorplan.uploadVersion) showPlanMessage(floorplan.fileStatus, error.message);
+  }
+});
+floorplan.stepButtons.forEach(button => button.addEventListener("click", () => {
+  floorplan.placing = button.dataset.planAnchor;
+  floorplan.cursor = floorplan.points.get(floorplan.placing) || null;
+  floorplan.alignmentError = "";
+  renderFloorplan(latestState);
+}));
+floorplan.target.addEventListener("click", event => {
+  const image = floorplan.imageData;
+  if (!image) return;
+  if (event.detail === 0) {
+    placeFloorplanPoint(floorplan.cursor || {x: image.width / 2, y: image.height / 2});
+    return;
+  }
+  const rect = floorplan.target.getBoundingClientRect();
+  if (rect.width && rect.height) placeFloorplanPoint({
+    x: Math.max(0, Math.min(image.width, (event.clientX - rect.left) / rect.width * image.width)),
+    y: Math.max(0, Math.min(image.height, (event.clientY - rect.top) / rect.height * image.height)),
+  });
+});
+floorplan.target.addEventListener("keydown", event => {
+  const image = floorplan.imageData;
+  const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+  if (!image || !direction) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const old = floorplan.cursor || {x: image.width / 2, y: image.height / 2};
+  const step = event.shiftKey ? 1 : Math.max(2, Math.max(image.width, image.height) / 100);
+  floorplan.cursor = {
+    x: Math.max(0, Math.min(image.width, old.x + direction[0] * step)),
+    y: Math.max(0, Math.min(image.height, old.y + direction[1] * step)),
+  };
+  renderFloorplan(latestState);
+});
+floorplan.reset.addEventListener("click", () => {
+  if (floorplan.imageData) installFloorplan(floorplan.imageData);
+});
+floorplan.apply.addEventListener("click", () => {
+  const frame = floorplanFrame(latestState);
+  if (!frame || !apiConnected || floorplan.points.size !== floorplanAnchorIds.length) return;
+  const transform = fitFloorplan(floorplanAnchorIds.map(id => floorplan.points.get(id)), frame.anchors);
+  if (!transform) {
+    floorplan.alignmentError = "기준점이 겹치거나 한 줄에 너무 가까워요. 서로 떨어진 A0·A1·A2 위치를 다시 지정하세요.";
+    renderFloorplan(latestState);
+    return;
+  }
+  floorplan.alignment = {transform, key: frame.key, revision: ++floorplan.revision};
+  floorplan.placing = null;
+  floorplan.cursor = null;
+  floorplan.alignmentError = "";
+  floorplan.mapToggle.checked = true;
+  refreshFloorplan();
+});
+floorplan.mapToggle.addEventListener("change", refreshFloorplan);
+workspace.addEventListener("floorplanvisible", () => renderFloorplan(latestState));
+window.addEventListener("resize", () => renderFloorplan(latestState));
+
+workspace.addEventListener("mapvisible", () => {
+  if (!latestState) return;
+  buildStatic(latestState);
+  drawDynamic(latestState);
+});
+
+function renderState(state) {
+  latestState = state;
+  setLink(true, state.simulated ? "시뮬레이션 · 장비 연결 없음" : "Pi 연결됨");
+  renderZoneSelect(state);
+  renderTagSelect(state);
+  renderSummary(state);
+  renderReception(state);
+  renderFloorplan(state);
+  buildStatic(state);
+  drawDynamic(state);
+  renderTags(state);
+  renderAnchors(state);
+  renderEvents(state);
+  replaySource = replayItems(eventsForReplay(state));
+  if (!replaySnapshot) renderReplay();
+  renderControls(state);
+}
+
+async function poll() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2000);
+  try {
+    let state;
+    if (SIMULATED) state = demoState(selectedFloor, (Date.now() - demoStarted) / 1000, selectedZone);
+    else {
+      const res = await fetch("/api/state", { cache: "no-store", signal: ctrl.signal });
+      if (!res.ok) throw new Error(res.status);
+      state = await res.json();
+    }
+    renderState(state);
+  } catch (e) {
+    setLink(false, "Pi 연결 끊김");
+  } finally {
+    clearTimeout(timer);
+    setTimeout(poll, POLL_MS);
+  }
+}
+poll();
+</script>
+</body>
+</html>
