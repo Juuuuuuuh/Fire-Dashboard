@@ -112,6 +112,13 @@ main { width: 100%; flex: 1; padding-block: 1.8rem 2.5rem; }
 input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; accent-color: var(--target); }
 #map { width: 100%; height: clamp(20rem, 55vh, 41rem); display: block; background: var(--map); }
 #map:empty { background-image: linear-gradient(var(--surface) 1px, transparent 1px), linear-gradient(90deg, var(--surface) 1px, transparent 1px); background-size: 2rem 2rem; }
+.room-zoom-controls { display: flex; align-items: center; gap: .55rem .8rem; flex-wrap: wrap; color: #dbedfa; }
+.room-zoom-controls button { min-height: 2.25rem; }
+.map-room-controls { justify-content: space-between; padding: .5rem 1.2rem; border-bottom: 1px solid var(--line); background: #0c203b; }
+[data-zoom-room] { cursor: zoom-in; }
+#map [data-zoom-room]:is(:hover, :focus-visible) > rect {
+  fill: #63ddff; fill-opacity: .19; stroke: #8de9ff; stroke-width: 2px; vector-effect: non-scaling-stroke;
+}
 .legend { display: flex; gap: .5rem 1.1rem; flex-wrap: wrap; padding: .8rem 1.2rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--sub); }
 .legend i { display: inline-block; width: 1rem; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: .3rem; }
 .map-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem .8rem; padding: .75rem 1.2rem 1rem; }
@@ -486,10 +493,16 @@ svg text { font-family: var(--ui); }
   margin-top: .95rem; background: var(--map); border-radius: .48rem; border: 1px solid var(--line);
   max-height: 66vh; overflow: auto;
 }
-.plan-image-frame { position: relative; }
+.plan-image-frame, .plan-surface, .plan-content { position: relative; }
+.plan-surface { overflow: hidden; }
 .plan-image-frame img { display: block; width: 100%; height: auto; background: #f8fafc; }
-#planMarkers, #planPointTarget { position: absolute; width: 100%; height: 100%; inset: 0; }
+#planMarkers, #planRoomRegions, #planPointTarget { position: absolute; width: 100%; height: 100%; inset: 0; }
 #planMarkers { display: block; pointer-events: none; }
+#planRoomRegions { pointer-events: none; }
+#planRoomRegions [data-zoom-room] rect { fill: #33b9e8; fill-opacity: 0; pointer-events: all; }
+#planRoomRegions [data-zoom-room]:is(:hover, :focus-visible) rect {
+  fill-opacity: .21; stroke: #1176ae; stroke-width: 2px; vector-effect: non-scaling-stroke;
+}
 #planPointTarget { padding: 0; background: transparent; border: 0; border-radius: 0; cursor: crosshair; }
 #planPointTarget:focus-visible { outline-offset: -3px; }
 .plan-steps { display: grid; gap: .45rem; margin-top: .85rem; }
@@ -637,7 +650,7 @@ svg text { font-family: var(--ui); }
 
 .plan-file-actions, .plan-view-options { display: flex; flex-wrap: wrap; gap: .35rem; }
 .plan-view-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: .65rem;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem;
   margin-top: .92rem; padding: .42rem .52rem .42rem .82rem; border-radius: .55rem;
   border: 1px solid #35577c; background: #081a32; color: var(--sub);
   font-size: .9375rem;
@@ -666,9 +679,19 @@ svg text { font-family: var(--ui); }
     linear-gradient(160deg, #07162d 0%, #0b233f 100%);
   max-height: 74vh;
 }
-.plan-viewport[data-plan-view="raised"] .plan-image-frame {
+.plan-viewport[data-plan-view="raised"] .plan-image-frame,
+.plan-viewport[data-room-focus]:not([data-room-focus=""]) .plan-image-frame {
   width: min(100%, calc(clamp(15rem, 46vh, 36rem) * var(--plan-ratio, 1)));
   margin-inline: auto;
+}
+.plan-viewport[data-room-focus]:not([data-room-focus=""]) .plan-surface { aspect-ratio: var(--plan-ratio); }
+.plan-viewport[data-room-focus]:not([data-room-focus=""]) .plan-content {
+  position: absolute;
+  width: var(--plan-content-width);
+  left: var(--plan-content-left);
+  top: var(--plan-content-top);
+}
+.plan-viewport[data-plan-view="raised"] .plan-image-frame {
   transform: perspective(64rem) rotateX(48deg) rotateZ(-13deg) scale(.93);
   transform-origin: center;
 }
@@ -682,7 +705,7 @@ svg text { font-family: var(--ui); }
   border: 1px solid #a5c7da;
   box-shadow: 3px 12px 7px #071628d4, 11px 26px 34px #020710a0, 3px 10px 16px #44b0eb40;
 }
-.plan-viewport[data-plan-view="raised"] #planImage {
+.plan-viewport[data-plan-view="raised"] .plan-surface {
   box-shadow: 0 0 0 1px #c4ecff, 0 0 15px #54c9ff4a;
 }
 .plan-viewport[data-plan-view="raised"] .plan-relief {
@@ -694,6 +717,8 @@ svg text { font-family: var(--ui); }
 .plan-tag-status { font-size: 1rem; font-variant-numeric: tabular-nums; }
 .plan-steps button { min-height: 2.75rem; }
 @media (max-width: 520px) {
+  .map-room-controls { padding-inline: .75rem; }
+  .room-zoom-controls button { min-height: 2.65rem; }
   .plan-view-options button { min-height: 2.55rem; }
   .plan-viewport[data-plan-view="raised"] { padding: .65rem .4rem .9rem; }
   .plan-viewport[data-plan-view="raised"] .plan-image-frame {
@@ -831,6 +856,10 @@ svg text { font-family: var(--ui); }
     <section class="card" id="mapCard">
     <div class="map-head"><div><div class="map-title" id="mapTitle">실내 상대 위치</div><p class="note" id="mapCaption" style="margin-top:4px">A0 원점 · A1 방향이 +X · 단위 m</p></div>
       <div class="map-tools"><label><input type="checkbox" id="showTrail" checked>선택 Tag 동선</label><label><input type="checkbox" id="showRanges">거리 원</label><label><input type="checkbox" id="flipHorizontal">좌우 반전</label><label><input type="checkbox" id="showFloorplan" disabled>등록한 도면</label></div></div>
+    <div class="room-zoom-controls map-room-controls" id="mapRoomControls" hidden>
+      <span id="mapRoomStatus" role="status">구역을 눌러 확대</span>
+      <button type="button" id="mapRoomReset" hidden>전체 보기</button>
+    </div>
     <svg id="map" preserveAspectRatio="xMidYMid meet" aria-label="평면도"></svg>
     <div class="legend">
       <span id="anchorLegend"><span class="dot ok" style="display:inline-block"></span> 앵커(온라인)</span>
@@ -865,7 +894,11 @@ svg text { font-family: var(--ui); }
           <p>도면을 등록하면 여기에 표시됩니다.</p>
         </div>
         <div class="plan-view-bar" id="planViewBar" hidden>
-          <span>도면 보기</span>
+          <span id="planViewLabel">도면 보기</span>
+          <div class="room-zoom-controls" id="planRoomControls" hidden>
+            <span id="planRoomStatus" role="status">구역을 눌러 확대</span>
+            <button type="button" id="planRoomReset" hidden>전체 보기</button>
+          </div>
           <div class="plan-view-options" role="group" aria-label="도면 시점">
             <button type="button" id="planViewRaised" aria-pressed="false">입체</button>
             <button type="button" id="planViewFlat" aria-pressed="true">평면</button>
@@ -873,10 +906,15 @@ svg text { font-family: var(--ui); }
         </div>
         <div class="plan-viewport" id="planViewport" data-plan-view="flat" hidden>
           <div class="plan-image-frame" id="planImageFrame">
-            <img id="planImage" alt="등록한 도면" draggable="false">
-            <img class="plan-relief" id="planRelief" alt="" aria-hidden="true" hidden>
-            <svg id="planMarkers" aria-hidden="true"></svg>
-            <button type="button" id="planPointTarget" aria-label="도면에 앵커 기준점 지정" aria-describedby="planKeyHint" hidden></button>
+            <div class="plan-surface">
+              <div class="plan-content">
+                <img id="planImage" alt="등록한 도면" draggable="false">
+                <img class="plan-relief" id="planRelief" alt="" aria-hidden="true" hidden>
+                <svg id="planRoomRegions" aria-label="도면에서 확대할 구역" hidden></svg>
+                <svg id="planMarkers" aria-hidden="true"></svg>
+                <button type="button" id="planPointTarget" aria-label="도면에 앵커 기준점 지정" aria-describedby="planKeyHint" hidden></button>
+              </div>
+            </div>
           </div>
         </div>
         <span id="planKeyHint" class="sr-only">화살표 키로 지정할 지점을 이동하고 Enter 키로 확정합니다.</span>
@@ -1207,13 +1245,15 @@ function bounds(state, plan) {
 
 function buildStatic(state) {
   const plan = visibleFloorplan(state);
-  const b = bounds(state, plan);
+  const focused = roomZoomTarget(state);
+  const b = focused ? roomZoomBounds(focused, 0.8) : bounds(state, plan);
+  renderRoomZoomControls(mapRoomZoom, Boolean(state.floorplan?.length), focused);
   const rect = svg.getBoundingClientRect();
   if (rect.width && rect.height) lastMapSize = {width: rect.width, height: rect.height};
   const box = lastMapSize;
   document.getElementById("mapTitle").textContent = state.simulated ? `가상 훈련동 · ${state.floor.name} · ${state.zone.name} 설치안` : "실내 상대 위치";
   document.getElementById("mapCaption").textContent = `${state.simulated ? "가상 층 평면 좌표 · 앰버: 선택 구역 설치 후보 · 회색: 수신 미검증 구역 · 단위 m" : "A0 원점 · A1 방향이 +X · 단위 m"}${horizontalFlipped ? " · 좌우 반전 (좌표값 유지)" : ""}`;
-  const key = JSON.stringify([b, plan?.revision, state.room, state.floorplan, state.zone, horizontalFlipped, state.anchors.map(a => [a.id, a.x, a.y]),
+  const key = JSON.stringify([b, focused?.id, plan?.revision, state.room, state.floorplan, state.zone, horizontalFlipped, state.anchors.map(a => [a.id, a.x, a.y]),
                               Math.round(box.width), Math.round(box.height)]);
   if (key === mapKey) return;
   mapKey = key;
@@ -1227,8 +1267,9 @@ function buildStatic(state) {
   const left = Math.min(mapX(b.x0), mapX(b.x1));
   svg.setAttribute("viewBox", `${left} ${-b.y1} ${w} ${h}`);
 
-  if (plan) drawFloorplanOnMap(plan);
-  layers.grid = el("g", {}, svg);
+  const scene = focused ? clipMapToRoom(left, -b.y1, w, h) : svg;
+  if (plan) drawFloorplanOnMap(plan, scene);
+  layers.grid = el("g", {}, scene);
   const step = w > 40 || h > 40 ? 5 : w > 16 || h > 16 ? 2 : 1;
   for (let x = Math.ceil(b.x0 / step) * step; x <= b.x1; x += step) {
     el("line", { x1: mapX(x), y1: -b.y0, x2: mapX(x), y2: -b.y1, stroke: "var(--grid)", "stroke-width": unit * 0.08 }, layers.grid);
@@ -1243,16 +1284,8 @@ function buildStatic(state) {
     el("rect", { x: Math.min(mapX(r.x0), mapX(r.x1)), y: -r.y1, width: r.x1 - r.x0, height: r.y1 - r.y0, fill: "none",
                  stroke: "var(--sub)", "stroke-width": unit * 0.12 }, layers.grid);
   }
-  for (const r of plan ? [] : state.floorplan || []) {
-    const selected = r.id === state.zone?.id;
-    el("rect", { x: Math.min(mapX(r.x0), mapX(r.x1)), y: -r.y1, width: r.x1 - r.x0, height: r.y1 - r.y0,
-      class: selected ? "zone-selected" : "zone-unverified", fill: selected ? "var(--amber)" : "var(--gray)",
-      "fill-opacity": selected ? .14 : .06, stroke: selected ? "var(--amber)" : "var(--sub)",
-      "stroke-width": unit * (selected ? .25 : .12) }, layers.grid);
-    el("text", { x: mapX((r.x0 + r.x1) / 2), y: -r.y1 + unit * 1.3, "text-anchor": "middle",
-      "font-size": unit, fill: "var(--sub)" }, layers.grid).textContent = r.name;
-  }
-  layers.ranges = el("g", {}, svg);
+  drawMapRooms(state, layers.grid, plan, focused);
+  layers.ranges = el("g", {"pointer-events": "none"}, scene);
   if (state.simulated) {
     const r = state.zone;
     const clip = el("clipPath", {id: "demo-zone-clip"}, el("defs", {}, svg));
@@ -1260,9 +1293,9 @@ function buildStatic(state) {
       width: r.x1 - r.x0, height: r.y1 - r.y0}, clip);
     layers.ranges.setAttribute("clip-path", "url(#demo-zone-clip)");
   }
-  layers.trails = el("g", {}, svg);
-  layers.anchors = el("g", {}, svg);
-  layers.tags = el("g", {}, svg);
+  layers.trails = el("g", {"pointer-events": "none"}, scene);
+  layers.anchors = el("g", {"pointer-events": "none"}, scene);
+  layers.tags = el("g", {"pointer-events": "none"}, scene);
   layers.anchorEls = new Map();
   state.anchors.forEach(a => {
     const g = el("g", { transform: `translate(${mapX(a.x)} ${-a.y})` }, layers.anchors);
@@ -1824,6 +1857,97 @@ function renderHomeStatus(state) {
     : "–";
 }
 
+let roomFocus = null;
+
+function roomZoomTarget(state) {
+  if (!roomFocus || state?.floor?.id !== roomFocus.floorId) return null;
+  return state?.floorplan?.find(room => String(room.id) === roomFocus.id) ?? null;
+}
+
+function roomZoomBounds(room, padding) {
+  return {
+    x0: room.x0 - padding,
+    y0: room.y0 - padding,
+    x1: room.x1 + padding,
+    y1: room.y1 + padding,
+  };
+}
+
+function roomButtonAttributes(room) {
+  return {
+    role: "button",
+    tabindex: 0,
+    "data-zoom-room": room.id,
+    "aria-label": `${room.name} 확대 보기`,
+  };
+}
+
+function bindRoomZoom(surface, prefix) {
+  const controls = {
+    bar: document.getElementById(`${prefix}RoomControls`),
+    status: document.getElementById(`${prefix}RoomStatus`),
+    reset: document.getElementById(`${prefix}RoomReset`),
+  };
+  function zoom(event) {
+    const hit = event.target.closest?.("[data-zoom-room]");
+    if (!hit || !latestState?.floorplan?.some(room => String(room.id) === hit.dataset.zoomRoom)) return;
+    roomFocus = {id: hit.dataset.zoomRoom, floorId: latestState.floor?.id};
+    refreshFloorplan();
+    controls.reset.focus({preventScroll: true});
+  }
+  surface.addEventListener("click", zoom);
+  surface.addEventListener("keydown", event => {
+    if (!(event.key === "Enter" || event.key === " ")) return;
+    if (!event.target.closest?.("[data-zoom-room]")) return;
+    event.preventDefault();
+    zoom(event);
+  });
+  controls.reset.addEventListener("click", () => {
+    const previous = roomFocus?.id;
+    roomFocus = null;
+    refreshFloorplan();
+    Array.from(surface.querySelectorAll("[data-zoom-room]"))
+      .find(hit => hit.dataset.zoomRoom === previous)?.focus({preventScroll: true});
+  });
+  return controls;
+}
+
+function renderRoomZoomControls(controls, available, focused) {
+  controls.bar.hidden = !available;
+  controls.reset.hidden = !focused;
+  const message = focused ? `${focused.name} 확대 보기` : "구역을 눌러 확대";
+  if (controls.status.textContent !== message) controls.status.textContent = message;
+}
+
+const mapRoomZoom = bindRoomZoom(svg, "map");
+
+function clipMapToRoom(left, top, width, height) {
+  const clip = el("clipPath", {id: "map-room-clip"}, el("defs", {}, svg));
+  el("rect", {x: left, y: top, width, height}, clip);
+  return el("g", {"clip-path": "url(#map-room-clip)"}, svg);
+}
+
+function drawMapRooms(state, parent, plan, focused) {
+  for (const room of state.floorplan || []) {
+    if (focused && room.id !== focused.id) continue;
+    const selected = room.id === state.zone?.id;
+    const group = focused ? parent : el("g", roomButtonAttributes(room), parent);
+    const color = selected ? "#f5ca80" : "#a7c0dc";
+    el("rect", {
+      x: Math.min(mapX(room.x0), mapX(room.x1)), y: -room.y1,
+      width: room.x1 - room.x0, height: room.y1 - room.y0,
+      fill: color, "fill-opacity": plan ? 0 : selected ? .14 : .07,
+      stroke: plan ? "transparent" : color, "stroke-width": unit * (selected ? .25 : .12),
+    }, group);
+    if (!plan) {
+      el("text", {
+        x: mapX((room.x0 + room.x1) / 2), y: -room.y1 + unit * 1.35,
+        "text-anchor": "middle", "font-size": unit, "font-weight": 650, fill: "#edf8ff",
+      }, group).textContent = room.name;
+    }
+  }
+}
+
 // Align image pixels to the existing metre coordinates with one scale and rotation.
 // The triangle winding determines whether image Y and world Y have opposite signs.
 function fitFloorplan(pixels, metres) {
@@ -1881,6 +2005,8 @@ const floorplan = {
   fileStatus: document.getElementById("planFileStatus"),
   image: document.getElementById("planImage"),
   relief: document.getElementById("planRelief"),
+  roomRegions: document.getElementById("planRoomRegions"),
+  viewLabel: document.getElementById("planViewLabel"),
   viewBar: document.getElementById("planViewBar"),
   raisedButton: document.getElementById("planViewRaised"),
   flatButton: document.getElementById("planViewFlat"),
@@ -1904,6 +2030,7 @@ const floorplan = {
   uploadVersion: 0,
 };
 const floorplanAnchorIds = floorplan.stepButtons.map(button => button.dataset.planAnchor);
+const planRoomZoom = bindRoomZoom(floorplan.roomRegions, "plan");
 
 function floorplanFrame(state) {
   if (!state || state.auto_calibrate) return null;
@@ -1928,7 +2055,7 @@ function floorplanWorldCorners(alignment) {
     .map(point => floorplanToWorld(alignment.transform, point));
 }
 
-function drawFloorplanOnMap(alignment) {
+function drawFloorplanOnMap(alignment, parent) {
   const t = alignment.transform;
   const sign = horizontalFlipped ? -1 : 1;
   const {width, height, src} = floorplan.imageData;
@@ -1936,19 +2063,52 @@ function drawFloorplanOnMap(alignment) {
   el("polygon", {
     points: outline, fill: "#030b19", stroke: "#294f74", "stroke-width": unit * 0.15,
     transform: `translate(0 ${unit * 0.37})`,
-  }, svg);
+  }, parent);
   el("image", {
     href: src, x: 0, y: 0, width, height, opacity: 0.63, preserveAspectRatio: "none",
     transform: `matrix(${sign * t.a} ${-t.b} ${sign * t.c} ${-t.d} ${sign * t.e} ${-t.f})`,
     "data-floorplan-layer": "true",
-  }, svg);
+  }, parent);
   el("polygon", {
     points: outline, fill: "none", stroke: "#88c8ec", "stroke-width": unit * 0.09,
-  }, svg);
+  }, parent);
 }
 
 function showPlanMessage(node, message) {
   if (node.textContent !== message) node.textContent = message;
+}
+
+function renderPlanRoomZoom(state, image, viewReady) {
+  const available = viewReady && image.rooms?.length && image.floorId === state?.floor?.id;
+  const focus = available ? roomZoomTarget(state) : null;
+  const room = focus ? image.rooms.find(area => area.id === focus.id) : null;
+  renderRoomZoomControls(planRoomZoom, available, room);
+  floorplan.viewLabel.hidden = Boolean(available);
+  floorplan.roomRegions.toggleAttribute("hidden", !available || Boolean(room));
+  const viewport = floorplan.viewport;
+  const focusId = room ? String(room.id) : "";
+  if (viewport.dataset.roomFocus !== focusId) {
+    viewport.dataset.roomFocus = focusId;
+    viewport.scrollTop = 0;
+    viewport.scrollLeft = 0;
+  }
+  let crop = null;
+  if (room) {
+    const padding = Math.max(18, Math.max(room.x1 - room.x0, room.y1 - room.y0) * 0.07);
+    crop = roomZoomBounds(room, padding);
+    crop.x0 = Math.max(0, crop.x0);
+    crop.y0 = Math.max(0, crop.y0);
+    crop.x1 = Math.min(image.width, crop.x1);
+    crop.y1 = Math.min(image.height, crop.y1);
+    const width = crop.x1 - crop.x0, height = crop.y1 - crop.y0;
+    viewport.style.setProperty("--plan-ratio", width / height);
+    viewport.style.setProperty("--plan-content-width", `${100 * image.width / width}%`);
+    viewport.style.setProperty("--plan-content-left", `${-100 * crop.x0 / width}%`);
+    viewport.style.setProperty("--plan-content-top", `${-100 * crop.y0 / height}%`);
+  } else {
+    viewport.style.setProperty("--plan-ratio", image.width / image.height);
+  }
+  return crop;
 }
 
 function renderFloorplan(state) {
@@ -1964,6 +2124,7 @@ function renderFloorplan(state) {
   floorplan.viewBar.hidden = !canSwitchView;
   floorplan.raisedButton.setAttribute("aria-pressed", String(view === "raised"));
   floorplan.flatButton.setAttribute("aria-pressed", String(view === "flat"));
+  const crop = renderPlanRoomZoom(state, image, canSwitchView);
   const count = floorplan.points.size;
   floorplan.stepButtons.forEach(button => {
     const id = button.dataset.planAnchor;
@@ -2016,7 +2177,9 @@ function renderFloorplan(state) {
     const location = lost ? "마지막 위치" : state.simulated ? "가상 위치" : "현재 위치";
     const inside = point.x >= 0 && point.y >= 0 && point.x <= image.width && point.y <= image.height;
     if (inside) labelPoint(point, tagLabel, lost ? "#b7c4d5" : "#67e8ff", "tag");
-    showPlanMessage(floorplan.tagStatus, `${tagLabel} · ${location} X ${fmt(tag.x)} · Y ${fmt(tag.y)} m${inside ? "" : " · 도면 범위 밖"}`);
+    const outsideCrop = crop && (point.x < crop.x0 || point.x > crop.x1 || point.y < crop.y0 || point.y > crop.y1);
+    const scope = !inside ? " · 도면 범위 밖" : outsideCrop ? " · 확대 범위 밖" : "";
+    showPlanMessage(floorplan.tagStatus, `${tagLabel} · ${location} X ${fmt(tag.x)} · Y ${fmt(tag.y)} m${scope}`);
   } else if (alignment) {
     showPlanMessage(floorplan.tagStatus, "표시할 Tag 좌표를 기다리는 중입니다.");
   }
@@ -2054,6 +2217,12 @@ function installFloorplan(image, allowRaised = true) {
   floorplan.image.height = image.height;
   floorplan.viewport.style.setProperty("--plan-ratio", image.width / image.height);
   floorplan.markers.setAttribute("viewBox", `0 0 ${image.width} ${image.height}`);
+  floorplan.roomRegions.setAttribute("viewBox", `0 0 ${image.width} ${image.height}`);
+  floorplan.roomRegions.replaceChildren();
+  for (const room of image.rooms || []) {
+    const hit = el("g", roomButtonAttributes(room), floorplan.roomRegions);
+    el("rect", {x: room.x0, y: room.y0, width: room.x1 - room.x0, height: room.y1 - room.y0}, hit);
+  }
   floorplan.viewport.hidden = false;
   document.getElementById("planEmpty").hidden = true;
   showPlanMessage(floorplan.fileStatus, image.name);
@@ -2281,6 +2450,7 @@ sampleFloorplan.addEventListener("click", () => {
   context.font = "700 25px system-ui, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
+  const rooms = [];
   for (const room of state.floorplan) {
     const top = point(room.x0, room.y1), bottom = point(room.x1, room.y0);
     const width = bottom.x - top.x, height = bottom.y - top.y;
@@ -2289,11 +2459,13 @@ sampleFloorplan.addEventListener("click", () => {
     context.strokeRect(top.x, top.y, width, height);
     context.fillStyle = "#304d6a";
     context.fillText(room.name, top.x + width / 2, top.y + height / 2);
+    rooms.push({id: room.id, name: room.name, x0: top.x, y0: top.y, x1: bottom.x, y1: bottom.y});
   }
   ++floorplan.uploadVersion;
   installFloorplan({
     src: canvas.toDataURL("image/png"), relief: floorplanRelief(canvas),
     width: canvas.width, height: canvas.height, name: `가상 훈련동 · ${state.floor.name} 도면`,
+    rooms, floorId: state.floor.id,
   });
   for (const anchor of frame.anchors) floorplan.points.set(String(anchor.id), point(anchor.x, anchor.y));
   applyFloorplanAlignment();
@@ -2311,6 +2483,7 @@ workspace.addEventListener("mapvisible", () => {
 
 function renderState(state) {
   latestState = state;
+  if (roomFocus && !roomZoomTarget(state)) roomFocus = null;
   setLink(true, state.simulated ? "시뮬레이션 · 장비 연결 없음" : "Pi 연결됨");
   renderZoneSelect(state);
   renderTagSelect(state);
