@@ -388,14 +388,33 @@ svg text { font-family: var(--ui); }
 .module-label { display: grid; gap: .2rem; }
 .module-label strong { font-size: clamp(1.02rem, 1.7vw, 1.31rem); line-height: 1.35; letter-spacing: -.022em; }
 .module-label small { color: #c4dbf1; font-size: .89rem; line-height: 1.45; }
-.compare-link {
-  display: block;
-  text-align: center;
+.hub-shortcuts { display: flex; justify-content: center; flex-wrap: wrap; gap: .65rem; }
+.hub-shortcuts .btn {
+  justify-content: center;
   min-height: 2.7rem;
   padding: .64rem 1.12rem;
   border-color: #457aa3;
   background: #0e2b4b;
 }
+.hub-shortcuts .guide-link {
+  gap: .55rem;
+  border-color: #56a6c7;
+  background: linear-gradient(145deg, #1a456d, #0c294d);
+  color: #e0f8ff;
+}
+.guide-icon {
+  width: .95rem; height: 1rem; flex: none;
+  border: 1px solid #9ee9ff; border-left: 3px solid #9ee9ff; border-radius: 2px;
+  background: linear-gradient(#9ee9ff, #9ee9ff) 55% 40% / .35rem 1px no-repeat,
+              linear-gradient(#9ee9ff, #9ee9ff) 55% 61% / .35rem 1px no-repeat;
+}
+.guide-intro { color: var(--sub); margin-bottom: 1rem; max-width: 42rem; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.guide-grid .guide-card { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; margin: 0; }
+.guide-card h2 { margin: 0; }
+.guide-card p { color: var(--sub); }
+.guide-card .btn { margin-top: auto; min-height: 2.7rem; }
+.guide-card strong, .guide-intro strong { color: var(--text); font-weight: 650; }
 
 .section-tools { display: flex; align-items: center; justify-content: flex-end; margin-bottom: .85rem; }
 .section-grid[data-compare="true"] {
@@ -460,6 +479,7 @@ svg text { font-family: var(--ui); }
   .hub-module { min-height: 4.95rem; }
   .hub-module::after { content: none; }
   .section-grid[data-compare="true"] { grid-template-columns: minmax(0, 1fr); }
+  .guide-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
   .hub { padding-inline: .78rem; gap: 1rem; }
@@ -804,7 +824,10 @@ svg text { font-family: var(--ui); }
         <span class="module-label"><strong>기록</strong><small>이벤트 재생 · CSV</small></span>
       </a>
     </div>
-    <a class="btn compare-link" href="#compare" data-view-link="compare">여러 섹션 보기</a>
+    <div class="hub-shortcuts">
+      <a class="btn guide-link" href="#guide" data-view-link="guide"><span class="guide-icon" aria-hidden="true"></span>사용법</a>
+      <a class="btn compare-link" href="#compare" data-view-link="compare">여러 섹션 보기</a>
+    </div>
   </section>
 
   <section class="compare-settings" id="compareSettings" aria-labelledby="compareHeading" hidden>
@@ -986,6 +1009,34 @@ svg text { font-family: var(--ui); }
     </section>
   </section>
 
+  <section data-view="guide" class="view detail-view" aria-labelledby="guideHeading" hidden>
+    <div class="view-heading"><h1 id="guideHeading">사용법</h1></div>
+    <p class="guide-intro">전시에서는 <strong>가상 건물 보기</strong>로 Tag의 움직임을 살펴볼 수 있어요. 실측 화면은 Raspberry Pi에 연결해 사용해요.</p>
+    <div class="guide-grid">
+      <section class="card guide-card">
+        <h2>지도에서 위치 확인</h2>
+        <p>층과 설치 후보 구역을 고른 뒤 지도에서 <strong>교실 101</strong> 같은 방을 눌러 확대해요. <strong>Tag 선택</strong>에서 대상을 고르면 이동 동선을 볼 수 있고, <strong>전체 보기</strong>를 누르면 층 전체로 돌아가요.</p>
+        <a class="btn" href="#position" data-view-link="position">위치 지도 열기</a>
+      </section>
+      <section class="card guide-card">
+        <h2>도면에 위치 겹쳐 보기</h2>
+        <p><strong>가상 도면 보기</strong>를 누르면 입체·평면 전환과 방 확대를 바로 체험할 수 있어요.</p>
+        <p>직접 연동할 때는 PNG·JPG·WebP 도면을 불러오고, 도면에서 A0·A1·A2의 설치 지점을 지정한 뒤 <strong>기준점 맞추기</strong>를 눌러요.</p>
+        <a class="btn" href="#floorplan" data-view-link="floorplan">도면 연동 열기</a>
+      </section>
+      <section class="card guide-card">
+        <h2>수신 상태와 기록 확인</h2>
+        <p><strong>상황 요약</strong>에서 UWB 거리 수신을 확인해요. <strong>요구조자</strong>는 좌표와 측정 거리를, <strong>앵커</strong>는 장비 연결 상태를 보여줘요. <strong>기록</strong>에서 최근 이벤트를 재생할 수 있어요.</p>
+        <a class="btn" href="#overview" data-view-link="overview">상황 요약 열기</a>
+      </section>
+      <section class="card guide-card">
+        <h2>섹션 전환과 비교</h2>
+        <p>아래 메뉴에서 섹션을 바꿀 수 있어요. PC에서는 방향키나 <strong>이전</strong>·<strong>다음</strong> 버튼을 쓰고, 모바일에서는 옆으로 밀어 이동해요. <strong>여러 섹션 보기</strong>에서 함께 볼 화면을 골라요.</p>
+        <a class="btn" href="#compare" data-view-link="compare">여러 섹션 보기</a>
+      </section>
+    </div>
+  </section>
+
   </div>
 </main>
 
@@ -999,6 +1050,7 @@ svg text { font-family: var(--ui); }
       <a href="#tags" data-view-link="tags">요구조자</a>
       <a href="#anchors" data-view-link="anchors">앵커</a>
       <a href="#records" data-view-link="records">기록</a>
+      <a href="#guide" data-view-link="guide">사용법</a>
     </nav>
     <div class="adjacent-actions" id="adjacentActions">
       <button type="button" id="previousSection">이전</button>
@@ -1027,6 +1079,7 @@ const previousSection = document.getElementById("previousSection");
 const nextSection = document.getElementById("nextSection");
 let route = "home";
 let comparisonOpened = false;
+let sectionEntry = null;
 
 if (standalone || embedded) {
   const live = document.getElementById("liveMode");
@@ -1042,6 +1095,8 @@ function setAdjacentButton(button, name, label) {
 }
 
 function showPage(view, moveFocus = false) {
+  sectionEntry?.cancel();
+  sectionEntry = null;
   route = view;
   application.dataset.route = view;
   const compare = view === "compare";
@@ -1084,10 +1139,10 @@ function routeFromLocation() {
   return names.includes(hash) || hash === "compare" ? hash : "home";
 }
 
-function navigate(view) {
+function navigate(view, enterFromHome = false) {
   if (view === "compare" && !comparisonOpened) {
     comparisonOpened = true;
-    if (names.includes(route)) {
+    if (compareOptions.some(option => option.value === route)) {
       const other = route === "position" ? "anchors" : "position";
       for (const option of compareOptions) option.checked = option.value === route || option.value === other;
     }
@@ -1095,6 +1150,20 @@ function navigate(view) {
   if (view === route) return;
   if (!embedded) location.hash = view;
   showPage(view, true);
+  if (enterFromHome && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    sectionEntry = sectionGrid.animate?.([
+      {
+        opacity: .5,
+        transformOrigin: "50% 8rem",
+        transform: "perspective(1000px) translate3d(0, 22px, -112px) rotateX(9deg) rotateY(-4deg)",
+      },
+      {
+        opacity: 1,
+        transformOrigin: "50% 8rem",
+        transform: "perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg)",
+      },
+    ], {duration: 460, easing: "cubic-bezier(.18, .68, .28, 1)"});
+  }
 }
 
 function adjacent(delta) {
@@ -1106,7 +1175,8 @@ application.addEventListener("click", event => {
   const link = event.target.closest?.("[data-view-link]");
   if (!link || event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  navigate(link.dataset.viewLink);
+  const view = link.dataset.viewLink;
+  navigate(view, route === "home" && homePanel.contains(link) && titles.has(view));
 });
 application.querySelector(".skip")?.addEventListener("click", event => {
   event.preventDefault();
@@ -1249,7 +1319,8 @@ function buildStatic(state) {
   const b = focused ? roomZoomBounds(focused, 0.8) : bounds(state, plan);
   renderRoomZoomControls(mapRoomZoom, Boolean(state.floorplan?.length), focused);
   const rect = svg.getBoundingClientRect();
-  if (rect.width && rect.height) lastMapSize = {width: rect.width, height: rect.height};
+  const width = svg.clientWidth || rect.width, height = svg.clientHeight || rect.height;
+  if (width && height) lastMapSize = {width, height};
   const box = lastMapSize;
   document.getElementById("mapTitle").textContent = state.simulated ? `가상 훈련동 · ${state.floor.name} · ${state.zone.name} 설치안` : "실내 상대 위치";
   document.getElementById("mapCaption").textContent = `${state.simulated ? "가상 층 평면 좌표 · 앰버: 선택 구역 설치 후보 · 회색: 수신 미검증 구역 · 단위 m" : "A0 원점 · A1 방향이 +X · 단위 m"}${horizontalFlipped ? " · 좌우 반전 (좌표값 유지)" : ""}`;
