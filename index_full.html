@@ -13,10 +13,10 @@
   --surface: #0d2343;
   --map: #061229;
   --line: #20406b;
-  --grid: #213d64;
+  --grid: #2a4b73;
   --text: #f0f8ff;
-  --sub: #a9c5e4;
-  --faint: #8eabc9;
+  --sub: #bfd4e9;
+  --faint: #a7c0dc;
   --red: #ff8c82;
   --red-soft: #402932;
   --green: #58e1aa;
@@ -79,7 +79,7 @@ a { color: inherit; text-decoration: none; }
 .dot.warn { background: var(--amber); }
 
 main { width: 100%; flex: 1; padding-block: 1.8rem 2.5rem; }
-.detail-view { max-width: 55rem; }
+.detail-view { max-width: 67rem; margin-inline: auto; }
 .view-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; flex-wrap: wrap; margin-block-end: 1.15rem; }
 .view-heading h1 { font-size: clamp(1.65rem, 3.4vw, 2.35rem); line-height: 1.15; letter-spacing: -.055em; overflow-wrap: anywhere; }
 .overview { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); gap: .85rem; }
@@ -103,7 +103,7 @@ main { width: 100%; flex: 1; padding-block: 1.8rem 2.5rem; }
 
 .card { padding: clamp(1rem, 2.2vw, 1.5rem); }
 .card + .card { margin-top: .85rem; }
-.card h2 { font-size: 1.0625rem; letter-spacing: -.018em; margin-bottom: .7rem; }
+.card h2 { font-size: 1.18rem; letter-spacing: -.018em; margin-bottom: .7rem; }
 #mapCard { padding: 0; overflow: hidden; }
 .map-head { display: flex; justify-content: space-between; align-items: center; gap: .85rem; flex-wrap: wrap; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
 .map-title { font-weight: 700; }
@@ -122,7 +122,7 @@ input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; accent-color: var
 .demo-panel strong { color: var(--amber); }
 .demo-panel label { display: flex; align-items: center; gap: .5rem; color: var(--text); font-size: .875rem; }
 .demo-panel p { flex-basis: 100%; }
-.demo-panel p { margin-top: .5rem; color: var(--sub); font-size: .875rem; }
+.demo-panel p { margin-top: .35rem; color: var(--sub); font-size: .9375rem; max-width: 74rem; }
 .tag-head { display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap; margin-bottom: .55rem; }
 .tag-name { font: 700 1rem/1.4 var(--mono); }
 .badge { font-size: .875rem; font-weight: 650; padding: .25rem .55rem; border-radius: .35rem; }
@@ -171,7 +171,7 @@ select {
 button:hover:not(:disabled), a.btn[href]:hover, select:hover { border-color: var(--faint); }
 button:disabled, .btn[aria-disabled="true"] { opacity: .62; cursor: default; }
 button.danger { background: #a93e37; border-color: #ec746d; color: #fff; }
-.note, .empty { color: var(--sub); font-size: .875rem; overflow-wrap: anywhere; }
+.note, .empty { color: var(--sub); font-size: .9375rem; overflow-wrap: anywhere; }
 .note { margin-top: .55rem; }
 .note.ok { color: var(--green); }
 .note.bad { color: var(--red); }
@@ -214,16 +214,19 @@ svg text { font-family: var(--ui); }
 .hub {
   position: relative;
   isolation: isolate;
-  max-width: 77rem;
+  max-width: 85rem;
   margin-inline: auto;
-  padding: clamp(2rem, 5vw, 4.6rem) clamp(1rem, 4.5vw, 4rem) clamp(1.8rem, 4vw, 3.6rem);
+  padding: clamp(1rem, 2.3vw, 2rem) clamp(1rem, 4vw, 3.75rem) clamp(1.6rem, 3.5vw, 3rem);
   border: 1px solid #213c60;
   border-radius: .75rem;
   overflow: hidden;
   display: grid;
   justify-items: center;
-  gap: 1.45rem;
-  background: radial-gradient(ellipse at 50% 44%, #143768 0%, #0b2043 41%, #07152e 79%);
+  gap: clamp(1.55rem, 3.3vw, 2.8rem);
+  background:
+    radial-gradient(ellipse at 50% 55%, #19427a 0%, #102b55 28%, #06132d 76%),
+    #07152e;
+  box-shadow: inset 0 0 2.5rem #24558721, 0 22px 56px #0206116b;
 }
 .hub::before {
   content: ""; pointer-events: none; position: absolute; inset: 0; z-index: -1;
@@ -248,6 +251,7 @@ svg text { font-family: var(--ui); }
   opacity: .62;
 }
 .hub-grid {
+  position: relative;
   width: 100%;
   display: grid;
   grid-template-columns: minmax(13rem, 1fr) minmax(16rem, 1.55fr) minmax(13rem, 1fr);
@@ -260,7 +264,7 @@ svg text { font-family: var(--ui); }
   position: relative;
   grid-area: core;
   justify-self: center;
-  width: min(100%, 25rem);
+  width: min(100%, 27rem);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -322,11 +326,12 @@ svg text { font-family: var(--ui); }
   width: 100%;
   min-width: 0;
   padding: .92rem 1rem;
-  border: 1px solid #2d659a;
-  border-top-color: #426c98;
+  border: 1px solid #376f9d;
+  border-top-color: #5eabd4;
   border-radius: .62rem;
-  background: linear-gradient(136deg, #153761 0%, #0d2344 68%);
-  box-shadow: inset 0 1px 0 #8bc7ff19, 0 9px 22px #040c1e59;
+  background: linear-gradient(150deg, #183d6bea 0%, #0a1c38f5 72%);
+  box-shadow: inset 0 1px 0 #9cdfff29, 0 10px 28px #02081783;
+  backdrop-filter: blur(5px);
   transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease;
 }
 .hub-module:hover {
@@ -374,8 +379,8 @@ svg text { font-family: var(--ui); }
   box-shadow: 0 .41rem currentColor, 0 .82rem currentColor;
 }
 .module-label { display: grid; gap: .2rem; }
-.module-label strong { font-size: clamp(1rem, 1.62vw, 1.22rem); line-height: 1.35; letter-spacing: -.022em; }
-.module-label small { color: #b5d1ee; font-size: .8125rem; line-height: 1.45; }
+.module-label strong { font-size: clamp(1.02rem, 1.7vw, 1.31rem); line-height: 1.35; letter-spacing: -.022em; }
+.module-label small { color: #c4dbf1; font-size: .89rem; line-height: 1.45; }
 .compare-link {
   display: block;
   text-align: center;
@@ -503,6 +508,203 @@ svg text { font-family: var(--ui); }
 @media (max-width: 850px) {
   .plan-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.hub-scenery {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 17% at 50% 63%, #3598d958 0%, #175cb43c 43%, transparent 90%),
+    radial-gradient(ellipse at 50% 27%, #1197c01a 0%, transparent 65%);
+}
+.hub-horizon {
+  position: absolute;
+  inset: 3% -8% auto;
+  height: 61%;
+  background:
+    radial-gradient(ellipse at 50% 15%, transparent 47%, #6da6ec38 47.25%, transparent 47.55%),
+    radial-gradient(ellipse at 50% 9%, transparent 57%, #528ac735 57.25%, transparent 57.55%),
+    radial-gradient(ellipse at 50% 1%, transparent 70%, #6299cf24 70.3%, transparent 70.6%),
+    radial-gradient(circle, #92d7ff4f 1px, transparent 1.6px) 0 0 / 30px 30px;
+  mask-image: radial-gradient(ellipse at 50% 50%, black 0%, #000a 52%, transparent 83%);
+}
+.hub-grid-plane {
+  position: absolute;
+  top: 59%;
+  left: -25%;
+  width: 150%;
+  height: 98%;
+  transform-origin: center top;
+  transform: perspective(22rem) rotateX(57deg) scale(1.15);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 59px, #509edf75 60px 61px),
+    repeating-linear-gradient(0deg, transparent 0 51px, #509edf63 52px 53px),
+    radial-gradient(ellipse at 50% 3%, #3196c950 0%, #2054832c 39%, transparent 75%);
+  mask-image: linear-gradient(0deg, transparent 4%, black 58%, #0009 96%, transparent 100%);
+}
+.hub-bands {
+  position: absolute;
+  inset: 9% 0 6%;
+  background:
+    linear-gradient(110deg, transparent 4%, #3093cf4a 4.15%, transparent 4.35%),
+    linear-gradient(250deg, transparent 4%, #3093cf4a 4.15%, transparent 4.35%),
+    linear-gradient(90deg, transparent 2%, #67c7fa71 19%, transparent 43% 57%, #67c7fa71 81%, transparent 98%) center top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent 13%, #6ed7f958 32%, transparent 43% 57%, #6ed7f958 68%, transparent 87%) center bottom / 100% 1px no-repeat;
+}
+.hub-scope {
+  border-radius: 50%;
+  background: radial-gradient(circle, #0089be24 37%, #0c408642 61%, transparent 73%);
+  box-shadow: 0 10px 95px #2583d236, inset 0 0 48px #38bdfe16;
+}
+.scope-middle::before,
+.scope-middle::after {
+  position: absolute; inset: 8% 12%; content: "";
+  border: 1px solid #5cb2e254; border-radius: 50%;
+}
+.scope-middle::before { transform: rotate(23deg) scaleX(.55); }
+.scope-middle::after { transform: rotate(-17deg) scaleY(.57); }
+.scope-inner {
+  background:
+    radial-gradient(ellipse at 50% 86%, #1166974d 0%, transparent 49%),
+    radial-gradient(circle at center, #133359 13%, #0a1b35 77%);
+  box-shadow: 0 0 34px #399dff72, inset 0 0 32px #319bff3f;
+}
+
+.hub-summary {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.5fr);
+  align-items: stretch;
+  background: linear-gradient(113deg, #0d2441ee, #08182fe8);
+  border: 1px solid #3d62875e;
+  border-top-color: #508cba;
+  border-radius: .65rem;
+  box-shadow: 0 12px 36px #02081762;
+}
+.hub-summary-state { display: flex; align-items: center; gap: .82rem; padding: .88rem 1.12rem; min-width: 0; }
+.hub-summary-state p { color: var(--sub); font-size: .875rem; }
+.hub-summary-state strong { display: block; margin-top: .15rem; font-size: clamp(.96rem, 1.34vw, 1.17rem); line-height: 1.4; }
+.hub-state-dot { width: .57rem; height: .57rem; border-radius: 50%; background: var(--amber); color: var(--amber); box-shadow: 0 0 12px currentColor; flex-shrink: 0; }
+.hub-summary-state[data-state="tracking"] .hub-state-dot { background: var(--green); color: var(--green); }
+.hub-summary-state[data-state="offline"] .hub-state-dot, .hub-summary-state[data-state="anchors_missing"] .hub-state-dot { background: var(--red); color: var(--red); }
+.hub-summary-state[data-state="simulation"] .hub-state-dot { background: var(--target); color: var(--target); }
+.hub-summary-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hub-summary-metrics > div { border-left: 1px solid #32547c8a; padding: .84rem .88rem; min-width: 0; }
+.hub-summary-metrics dt { color: var(--sub); font-size: .875rem; }
+.hub-summary-metrics dd { margin-top: .2rem; font: 750 clamp(.95rem, 1.48vw, 1.23rem)/1.4 var(--mono); color: #dff6ff; overflow-wrap: anywhere; }
+
+.view-heading {
+  padding-block: .36rem .87rem;
+  border-bottom: 1px solid #385779;
+  gap: .55rem .85rem;
+}
+.view-heading h1 { color: #f5fbff; letter-spacing: -.035em; }
+.view-heading .section-tools { margin: 0; }
+.card h2, .map-title { color: #edf8ff; }
+.map-title { font-size: 1.1rem; line-height: 1.35; }
+.map-tools, .legend, .total-label { font-size: .9375rem; }
+.card, .system-banner, .totals {
+  background: linear-gradient(140deg, #102443, var(--card) 58%);
+  border-color: #34577b;
+}
+.kv { row-gap: .72rem; font-size: 1rem; }
+.range-row { padding: .85rem .9rem; }
+.range-row small, .reception-state, .reception-age { font-size: .9375rem; }
+.reception-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.25rem), 1fr)); }
+.reception-row { padding: .91rem .88rem; }
+.reception-row[data-status="stale"] { background: #221e25; }
+.row { padding-block: 1rem; }
+.ev { font-size: .975rem; gap: .42rem 1rem; }
+.ev time { font-size: .875rem; }
+.replay-event { font-size: 1rem; padding: .85rem 1rem; }
+.section-nav .navigation a[aria-current="page"] { box-shadow: inset 0 -2px 0 #68d8ff; }
+@media (max-width: 880px) {
+  .hub-summary { grid-template-columns: minmax(0, 1fr); }
+  .hub-summary-metrics { border-top: 1px solid #32547c8a; }
+  .hub-summary-metrics > div:first-child { border-left: 0; }
+}
+@media (max-width: 520px) {
+  .hub-summary-state { padding: .68rem .64rem; }
+  .hub-summary-metrics > div { padding: .66rem .52rem; }
+  .hub-summary-metrics dt { font-size: .8rem; }
+  .hub-summary-metrics dd { font-size: .86rem; }
+  .hub-grid-plane { top: 56%; }
+  .module-label small { font-size: .875rem; }
+  button, select, .btn { min-height: 2.65rem; }
+}
+
+.plan-file-actions, .plan-view-options { display: flex; flex-wrap: wrap; gap: .35rem; }
+.plan-view-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: .65rem;
+  margin-top: .92rem; padding: .42rem .52rem .42rem .82rem; border-radius: .55rem;
+  border: 1px solid #35577c; background: #081a32; color: var(--sub);
+  font-size: .9375rem;
+}
+.plan-view-options button { min-height: 2.25rem; }
+.plan-view-options button[aria-pressed="true"] {
+  border-color: #71ceed; background: #153f63; color: #edfbff;
+  box-shadow: inset 0 -2px 0 #65d2f5;
+}
+.plan-image-frame { isolation: isolate; }
+.plan-image-frame .plan-relief {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  pointer-events: none;
+}
+.plan-viewport[data-plan-view="raised"] {
+  padding: .45rem clamp(.7rem, 1.7vw, 1.55rem) .9rem;
+  background:
+    radial-gradient(ellipse at 51% 66%, #174969ce 0%, transparent 68%),
+    repeating-linear-gradient(0deg, #284c6e44 0 1px, transparent 1px 1.65rem),
+    repeating-linear-gradient(90deg, #284c6e44 0 1px, transparent 1px 1.65rem),
+    linear-gradient(160deg, #07162d 0%, #0b233f 100%);
+  max-height: 74vh;
+}
+.plan-viewport[data-plan-view="raised"] .plan-image-frame {
+  width: min(100%, calc(clamp(15rem, 46vh, 36rem) * var(--plan-ratio, 1)));
+  margin-inline: auto;
+  transform: perspective(64rem) rotateX(48deg) rotateZ(-13deg) scale(.93);
+  transform-origin: center;
+}
+.plan-viewport[data-plan-view="raised"] .plan-image-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translate(4px, 23px);
+  background: linear-gradient(135deg, #b2cfe4, #557f9e);
+  border: 1px solid #a5c7da;
+  box-shadow: 3px 12px 7px #071628d4, 11px 26px 34px #020710a0, 3px 10px 16px #44b0eb40;
+}
+.plan-viewport[data-plan-view="raised"] #planImage {
+  box-shadow: 0 0 0 1px #c4ecff, 0 0 15px #54c9ff4a;
+}
+.plan-viewport[data-plan-view="raised"] .plan-relief {
+  display: block;
+  transform: translate(-2px, -15px);
+  filter: drop-shadow(.5px 2px #456b89) drop-shadow(.5px 2px #3b5d7a)
+          drop-shadow(.5px 4px #345775) drop-shadow(.5px 7px #294a66);
+}
+.plan-tag-status { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.plan-steps button { min-height: 2.75rem; }
+@media (max-width: 520px) {
+  .plan-view-options button { min-height: 2.55rem; }
+  .plan-viewport[data-plan-view="raised"] { padding: .65rem .4rem .9rem; }
+  .plan-viewport[data-plan-view="raised"] .plan-image-frame {
+    transform: perspective(42rem) rotateX(38deg) rotateZ(-9deg) scale(.88);
+  }
+  .plan-viewport[data-plan-view="raised"] .plan-relief {
+    transform: translate(-1px, -9px);
+    filter: drop-shadow(.5px 2px #456b89) drop-shadow(.5px 3px #345775)
+            drop-shadow(0 4px #294a66);
+  }
+}
 </style>
 </head>
 <body>
@@ -522,6 +724,20 @@ svg text { font-family: var(--ui); }
 
 <main id="workspace" tabindex="-1">
   <section class="hub" id="homePanel" aria-labelledby="homeHeading">
+    <div class="hub-scenery" aria-hidden="true">
+      <span class="hub-horizon"></span><span class="hub-grid-plane"></span><span class="hub-bands"></span>
+    </div>
+    <div class="hub-summary" aria-label="관제 상태 요약">
+      <div class="hub-summary-state" id="homeStatus" data-state="waiting">
+        <span class="hub-state-dot" aria-hidden="true"></span>
+        <div><p>관제 상태</p><strong id="homeStatusTitle">장비 데이터를 확인하고 있습니다</strong></div>
+      </div>
+      <dl class="hub-summary-metrics">
+        <div><dt id="homeTagLabel">위치 갱신 중</dt><dd id="homeTagValue">–</dd></div>
+        <div><dt id="homeAnchorLabel">앵커 통신 연결</dt><dd id="homeAnchorValue">–</dd></div>
+        <div><dt id="homeRangeLabel">UWB 거리 수신</dt><dd id="homeRangeValue">–</dd></div>
+      </dl>
+    </div>
     <div class="hub-grid">
       <div class="hub-center">
         <div class="hub-scope" aria-hidden="true">
@@ -637,7 +853,10 @@ svg text { font-family: var(--ui); }
       <section class="card plan-preview">
         <div class="plan-card-head">
           <h2>도면 미리보기</h2>
-          <button type="button" id="choosePlanFile">도면 파일 선택</button>
+          <div class="plan-file-actions">
+            <button type="button" id="sampleFloorplan" hidden>가상 도면 보기</button>
+            <button type="button" id="choosePlanFile">도면 파일 선택</button>
+          </div>
           <input type="file" id="planFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
         </div>
         <p class="note" id="planFileStatus" role="status">PNG, JPG 또는 WebP 도면을 선택하세요.</p>
@@ -645,9 +864,17 @@ svg text { font-family: var(--ui); }
           <span class="hub-icon icon-floorplan" aria-hidden="true"></span>
           <p>도면을 등록하면 여기에 표시됩니다.</p>
         </div>
-        <div class="plan-viewport" id="planViewport" hidden>
+        <div class="plan-view-bar" id="planViewBar" hidden>
+          <span>도면 보기</span>
+          <div class="plan-view-options" role="group" aria-label="도면 시점">
+            <button type="button" id="planViewRaised" aria-pressed="false">입체</button>
+            <button type="button" id="planViewFlat" aria-pressed="true">평면</button>
+          </div>
+        </div>
+        <div class="plan-viewport" id="planViewport" data-plan-view="flat" hidden>
           <div class="plan-image-frame" id="planImageFrame">
             <img id="planImage" alt="등록한 도면" draggable="false">
+            <img class="plan-relief" id="planRelief" alt="" aria-hidden="true" hidden>
             <svg id="planMarkers" aria-hidden="true"></svg>
             <button type="button" id="planPointTarget" aria-label="도면에 앵커 기준점 지정" aria-describedby="planKeyHint" hidden></button>
           </div>
@@ -788,6 +1015,10 @@ function showPage(view, moveFocus = false) {
   sectionNav.hidden = view === "home";
   document.getElementById("adjacentActions").hidden = compare;
   sectionTools.hidden = !visible.some(section => section === "overview" || section === "position" || section === "floorplan" || section === "tags");
+  if (!sectionTools.hidden) {
+    if (compare) workspace.insertBefore(sectionTools, sectionGrid);
+    else titles.get(view).parentElement.append(sectionTools);
+  }
 
   for (const panel of sections) panel.hidden = !visible.includes(panel.dataset.view);
   for (const link of links) {
@@ -1323,6 +1554,7 @@ function setLink(ok, text) {
     document.getElementById("trackingCount").textContent = "—";
     document.getElementById("anchorCount").textContent = "—";
     document.getElementById("alertBtn").disabled = true;
+    renderHomeStatus(latestState);
     renderReception(latestState);
     renderFloorplan(latestState);
     if (latestState) { renderTags(latestState); renderAnchors(latestState); renderControls(latestState); drawDynamic(latestState); }
@@ -1331,7 +1563,7 @@ function setLink(ok, text) {
 
 document.getElementById("tagSelect").addEventListener("change", e => {
   selectedTag = Number(e.target.value);
-  if (latestState) { renderSummary(latestState); renderReception(latestState); renderFloorplan(latestState); renderTags(latestState); renderControls(latestState); drawDynamic(latestState); }
+  if (latestState) { renderSummary(latestState); renderHomeStatus(latestState); renderReception(latestState); renderFloorplan(latestState); renderTags(latestState); renderControls(latestState); drawDynamic(latestState); }
 });
 for (const id of ["showTrail", "showRanges"]) document.getElementById(id).addEventListener("change", () => { if (latestState) drawDynamic(latestState); });
 document.getElementById("flipHorizontal").addEventListener("change", e => {
@@ -1563,6 +1795,35 @@ replay.latest.addEventListener("click", () => {
   renderReplay();
 });
 
+const homeStatus = document.getElementById("homeStatus");
+const homeStatusTitle = document.getElementById("homeStatusTitle");
+const homeTagLabel = document.getElementById("homeTagLabel");
+const homeTagValue = document.getElementById("homeTagValue");
+const homeAnchorLabel = document.getElementById("homeAnchorLabel");
+const homeAnchorValue = document.getElementById("homeAnchorValue");
+const homeRangeLabel = document.getElementById("homeRangeLabel");
+const homeRangeValue = document.getElementById("homeRangeValue");
+
+function renderHomeStatus(state) {
+  homeStatus.dataset.state = document.getElementById("systemBanner").dataset.state;
+  homeStatusTitle.textContent = document.getElementById("statusTitle").textContent;
+  homeTagLabel.textContent = document.getElementById("trackingLabel").textContent;
+  homeTagValue.textContent = document.getElementById("trackingCount").textContent;
+  homeAnchorLabel.textContent = document.getElementById("anchorLabel").textContent;
+  homeAnchorValue.textContent = document.getElementById("anchorCount").textContent;
+  if (state?.simulated) {
+    homeRangeLabel.textContent = "선택 구역";
+    homeRangeValue.textContent = `${state.floor.name} · ${state.zone.name}`;
+    return;
+  }
+  homeRangeLabel.textContent = "UWB 거리 수신";
+  const tag = state && currentTag(state);
+  const ranges = tag?.uwb_ranges;
+  homeRangeValue.textContent = apiConnected && ranges && state.anchors.length
+    ? `${state.anchors.filter(anchor => ranges[anchor.id]?.fresh).length} / ${state.anchors.length}`
+    : "–";
+}
+
 // Align image pixels to the existing metre coordinates with one scale and rotation.
 // The triangle winding determines whether image Y and world Y have opposite signs.
 function fitFloorplan(pixels, metres) {
@@ -1619,6 +1880,10 @@ const floorplan = {
   fileInput: document.getElementById("planFile"),
   fileStatus: document.getElementById("planFileStatus"),
   image: document.getElementById("planImage"),
+  relief: document.getElementById("planRelief"),
+  viewBar: document.getElementById("planViewBar"),
+  raisedButton: document.getElementById("planViewRaised"),
+  flatButton: document.getElementById("planViewFlat"),
   viewport: document.getElementById("planViewport"),
   markers: document.getElementById("planMarkers"),
   target: document.getElementById("planPointTarget"),
@@ -1629,6 +1894,7 @@ const floorplan = {
   tagStatus: document.getElementById("planTagStatus"),
   mapToggle: document.getElementById("showFloorplan"),
   imageData: null,
+  requestedView: "raised",
   points: new Map(),
   cursor: null,
   placing: null,
@@ -1666,10 +1932,18 @@ function drawFloorplanOnMap(alignment) {
   const t = alignment.transform;
   const sign = horizontalFlipped ? -1 : 1;
   const {width, height, src} = floorplan.imageData;
+  const outline = floorplanWorldCorners(alignment).map(point => `${mapX(point.x)},${-point.y}`).join(" ");
+  el("polygon", {
+    points: outline, fill: "#030b19", stroke: "#294f74", "stroke-width": unit * 0.15,
+    transform: `translate(0 ${unit * 0.37})`,
+  }, svg);
   el("image", {
-    href: src, x: 0, y: 0, width, height, opacity: 0.54, preserveAspectRatio: "none",
+    href: src, x: 0, y: 0, width, height, opacity: 0.63, preserveAspectRatio: "none",
     transform: `matrix(${sign * t.a} ${-t.b} ${sign * t.c} ${-t.d} ${sign * t.e} ${-t.f})`,
     "data-floorplan-layer": "true",
+  }, svg);
+  el("polygon", {
+    points: outline, fill: "none", stroke: "#88c8ec", "stroke-width": unit * 0.09,
   }, svg);
 }
 
@@ -1684,6 +1958,12 @@ function renderFloorplan(state) {
   if (!image) return;
   const frame = floorplanFrame(state);
   const placing = floorplan.placing;
+  const canSwitchView = Boolean(alignment) && placing === null;
+  const view = canSwitchView ? floorplan.requestedView : "flat";
+  floorplan.viewport.dataset.planView = view;
+  floorplan.viewBar.hidden = !canSwitchView;
+  floorplan.raisedButton.setAttribute("aria-pressed", String(view === "raised"));
+  floorplan.flatButton.setAttribute("aria-pressed", String(view === "flat"));
   const count = floorplan.points.size;
   floorplan.stepButtons.forEach(button => {
     const id = button.dataset.planAnchor;
@@ -1706,8 +1986,8 @@ function renderFloorplan(state) {
           : "기준점 3곳을 지정한 뒤 ‘기준점 맞추기’를 누르세요.");
   showPlanMessage(floorplan.status, message);
 
-  const widthOnScreen = floorplan.image.getBoundingClientRect().width || 680;
-  const unit = Math.max(5, image.width / widthOnScreen * 7);
+  const widthOnScreen = floorplan.image.clientWidth || floorplan.image.getBoundingClientRect().width || 680;
+  const unit = Math.max(5, image.width / widthOnScreen * 8);
   floorplan.markers.textContent = "";
   function labelPoint(point, label, fill, id) {
     const font = unit * 1.75;
@@ -1757,8 +2037,9 @@ function refreshFloorplan() {
   }
 }
 
-function installFloorplan(image) {
+function installFloorplan(image, allowRaised = true) {
   floorplan.imageData = image;
+  if (allowRaised) floorplan.requestedView = "raised";
   floorplan.points.clear();
   floorplan.alignment = null;
   floorplan.alignmentError = "";
@@ -1766,13 +2047,94 @@ function installFloorplan(image) {
   floorplan.cursor = null;
   floorplan.mapToggle.checked = false;
   floorplan.image.src = image.src;
+  if (image.relief) floorplan.relief.src = image.relief;
+  else floorplan.relief.removeAttribute("src");
+  floorplan.relief.hidden = !image.relief;
   floorplan.image.width = image.width;
   floorplan.image.height = image.height;
+  floorplan.viewport.style.setProperty("--plan-ratio", image.width / image.height);
   floorplan.markers.setAttribute("viewBox", `0 0 ${image.width} ${image.height}`);
   floorplan.viewport.hidden = false;
   document.getElementById("planEmpty").hidden = true;
   showPlanMessage(floorplan.fileStatus, image.name);
   refreshFloorplan();
+}
+
+// Use a small contrast mask for the raised linework. The original image and
+// coordinates remain the source for the flat view and anchor placement.
+function floorplanRelief(source) {
+  const scale = Math.min(1, 1100 / Math.max(source.width, source.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const context = canvas.getContext("2d", {willReadFrequently: true});
+  if (!context?.getImageData) return null;
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = image.data;
+  const lightness = i => Math.round(pixels[i] * .2126 + pixels[i + 1] * .7152 + pixels[i + 2] * .0722);
+  const histogram = new Uint32Array(256);
+  let samples = 0;
+  for (let i = 0; i < pixels.length; i += 16) {
+    if (pixels[i + 3] > 224) {
+      histogram[lightness(i)] += 1;
+      samples += 1;
+    }
+  }
+  let background = 255, seen = 0;
+  for (let level = 0; samples && level < histogram.length; level += 1) {
+    seen += histogram[level];
+    if (seen >= samples / 2) { background = level; break; }
+  }
+  const dark = background < 104;
+  const {width, height} = canvas;
+  const contrast = new Uint8Array(width * height);
+  const walls = new Uint8Array(contrast.length);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const difference = dark ? lightness(i) - background : background - lightness(i);
+    if (difference > 48) contrast[i / 4] = pixels[i + 3];
+  }
+
+  // Keep long strokes in the relief while leaving short labels on the plan.
+  const minimumLength = Math.max(8, Math.round(Math.max(width, height) * .028));
+  function traceLine(x, y, dx, dy) {
+    const step = dx + dy * width;
+    let run = 0;
+    function markRun(end) {
+      if (run >= minimumLength) {
+        for (let i = end - run * step; i !== end; i += step) walls[i] = contrast[i];
+      }
+      run = 0;
+    }
+    while (x >= 0 && x < width && y < height) {
+      const i = y * width + x;
+      if (contrast[i]) run += 1;
+      else if (run) markRun(i);
+      x += dx;
+      y += dy;
+    }
+    if (run) markRun(y * width + x);
+  }
+  for (let x = 0; x < width; x += 1) {
+    traceLine(x, 0, 0, 1);
+    traceLine(x, 0, 1, 1);
+    if (width > 1) traceLine(x, 0, -1, 1);
+  }
+  for (let y = 0; y < height; y += 1) {
+    traceLine(0, y, 1, 0);
+    if (y && width > 1) {
+      traceLine(0, y, 1, 1);
+      traceLine(width - 1, y, -1, 1);
+    }
+  }
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i] = dark ? 144 : 82;
+    pixels[i + 1] = dark ? 218 : 133;
+    pixels[i + 2] = dark ? 248 : 168;
+    pixels[i + 3] = walls[i / 4];
+  }
+  context.putImageData(image, 0, 0);
+  return canvas.toDataURL("image/png");
 }
 
 async function readFloorplanFile(file) {
@@ -1801,7 +2163,7 @@ async function readFloorplanFile(file) {
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const src = canvas.toDataURL("image/webp", 0.92);
     if (src === "data:,") throw new Error("도면을 표시할 수 없습니다.");
-    return {src, width: canvas.width, height: canvas.height, name: file.name};
+    return {src, relief: floorplanRelief(canvas), width: canvas.width, height: canvas.height, name: file.name};
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
@@ -1867,9 +2229,9 @@ floorplan.target.addEventListener("keydown", event => {
   renderFloorplan(latestState);
 });
 floorplan.reset.addEventListener("click", () => {
-  if (floorplan.imageData) installFloorplan(floorplan.imageData);
+  if (floorplan.imageData) installFloorplan(floorplan.imageData, false);
 });
-floorplan.apply.addEventListener("click", () => {
+function applyFloorplanAlignment() {
   const frame = floorplanFrame(latestState);
   if (!frame || !apiConnected || floorplan.points.size !== floorplanAnchorIds.length) return;
   const transform = fitFloorplan(floorplanAnchorIds.map(id => floorplan.points.get(id)), frame.anchors);
@@ -1884,7 +2246,59 @@ floorplan.apply.addEventListener("click", () => {
   floorplan.alignmentError = "";
   floorplan.mapToggle.checked = true;
   refreshFloorplan();
+}
+
+floorplan.apply.addEventListener("click", applyFloorplanAlignment);
+floorplan.raisedButton.addEventListener("click", () => {
+  floorplan.requestedView = "raised";
+  renderFloorplan(latestState);
 });
+floorplan.flatButton.addEventListener("click", () => {
+  floorplan.requestedView = "flat";
+  renderFloorplan(latestState);
+});
+
+const sampleFloorplan = document.getElementById("sampleFloorplan");
+sampleFloorplan.hidden = !SIMULATED;
+sampleFloorplan.addEventListener("click", () => {
+  const state = latestState;
+  if (!state?.simulated || !state.room || !state.floorplan?.length) return;
+  const frame = floorplanFrame(state);
+  if (!frame) return;
+  const metresToPixels = 49;
+  const border = 45;
+  const {x0, y0, x1, y1} = state.room;
+  const point = (x, y) => ({x: border + (x - x0) * metresToPixels, y: border + (y1 - y) * metresToPixels});
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil((x1 - x0) * metresToPixels + border * 2);
+  canvas.height = Math.ceil((y1 - y0) * metresToPixels + border * 2);
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.fillStyle = "#e8eff5";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.lineWidth = 6;
+  context.strokeStyle = "#6887a5";
+  context.font = "700 25px system-ui, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  for (const room of state.floorplan) {
+    const top = point(room.x0, room.y1), bottom = point(room.x1, room.y0);
+    const width = bottom.x - top.x, height = bottom.y - top.y;
+    context.fillStyle = room.id === state.zone.id ? "#c3e9f9" : "#f0f5fa";
+    context.fillRect(top.x, top.y, width, height);
+    context.strokeRect(top.x, top.y, width, height);
+    context.fillStyle = "#304d6a";
+    context.fillText(room.name, top.x + width / 2, top.y + height / 2);
+  }
+  ++floorplan.uploadVersion;
+  installFloorplan({
+    src: canvas.toDataURL("image/png"), relief: floorplanRelief(canvas),
+    width: canvas.width, height: canvas.height, name: `가상 훈련동 · ${state.floor.name} 도면`,
+  });
+  for (const anchor of frame.anchors) floorplan.points.set(String(anchor.id), point(anchor.x, anchor.y));
+  applyFloorplanAlignment();
+});
+
 floorplan.mapToggle.addEventListener("change", refreshFloorplan);
 workspace.addEventListener("floorplanvisible", () => renderFloorplan(latestState));
 window.addEventListener("resize", () => renderFloorplan(latestState));
@@ -1901,6 +2315,7 @@ function renderState(state) {
   renderZoneSelect(state);
   renderTagSelect(state);
   renderSummary(state);
+  renderHomeStatus(state);
   renderReception(state);
   renderFloorplan(state);
   buildStatic(state);
